@@ -23,6 +23,17 @@ export const DOCTORS: Doctor[] = [
 
 export const doctorById = (id: number) => DOCTORS.find((d) => d.id === id)
 
+export type Hours = Pick<Doctor, "workDays" | "start" | "end"> & { id: number }
+/** The hours from PROJECT.md §3 — what Reset demo data restores. Copied before any doctor edits them. */
+export const DEFAULT_HOURS: Hours[] = DOCTORS.map((d) => ({ id: d.id, workDays: [...d.workDays], start: d.start, end: d.end }))
+/** Doctors can change their hours (stored in doctor_schedules); this puts them into DOCTORS so every rule below uses them. */
+export function applyHours(rows: Hours[]) {
+  for (const r of rows) {
+    const d = doctorById(r.id)
+    if (d && r.workDays.length) Object.assign(d, { workDays: [...r.workDays], start: r.start, end: r.end })
+  }
+}
+
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 

@@ -22,6 +22,7 @@ npm run build      # must pass before pushing (Vercel deploys main)
 ```
 
 ## Where things are
+- `lib/schedule.ts` — doctor hours in `doctor_schedules`: `loadHours()` (run by `route()` on every API call) puts them into `DOCTORS`; `saveHours()` (doctor screen, `/api/doctor/hours`). `DEFAULT_HOURS` = §3 hours, restored by Reset.
 - `lib/clinic.ts` — CLINIC_TODAY, DOCTORS, date helpers, `formatFull` / `formatShort` / `CLINIC_DATE_LABEL`, pure rules `checkRules` / `freeTimesOn` / `rankAlternatives`
 - `lib/booking.ts` — all appointment DB work: `validateSlot`, proposals, `confirmProposal` (only place appointments change)
 - `lib/ai.ts` — DeepSeek → `Intent` only (prompt + shape check); `lib/chat.ts` — chat storage, yes/no + emergency shortcuts, intent → checked reply / proposal / offered slots

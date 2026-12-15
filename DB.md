@@ -61,6 +61,7 @@ create table if not exists doctors (
   speciality  text not null
 );
 
+-- Doctors edit their own rows from the doctor screen; Reset restores the PROJECT.md §3 hours.
 create table if not exists doctor_schedules (
   doctor_id   int  not null references doctors(id) on delete cascade,
   weekday     int  not null check (weekday between 1 and 7),   -- ISO: 1=Mon … 7=Sun

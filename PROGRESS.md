@@ -109,6 +109,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 ---
 
 ## Log
+- Doctors edit their own working hours (doctor screen → `doctor_schedules`; every check reads them; Reset restores §3 hours).
 - Contact phone: `users.phone`; optional, offered after a confirmed booking (judge flow unchanged); on Neon and deployed.
 - Sidebar layout, Dashboard / Appointments / Assistant pages, New chat + saved chats.
 - UI polish: Midnight Teal theme, animated login, hero banners, demo-login modal, responsive pass; manual test PDF.

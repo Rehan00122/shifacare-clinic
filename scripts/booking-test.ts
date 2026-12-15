@@ -6,6 +6,8 @@ import {
 } from "@/lib/booking"
 import { sql } from "@/lib/db"
 import { seed } from "@/lib/seed"
+import { loadHours, saveHours } from "@/lib/schedule"
+import { doctorById } from "@/lib/clinic"
 
 const idOf = async (email: string) => (await sql<{ id: number }[]>`select id from users where email = ${email}`)[0].id
 const starts = (xs: { start: string }[]) => xs.map((x) => x.start)
@@ -83,7 +85,19 @@ async function main() {
   const tue = await validateSlot(2, "2026-12-15", "16:00")
   assert.ok(!tue.ok && tue.code === "not_working" && tue.alternatives[0].start.startsWith("2026-12-16"))
 
+  // Doctor hours: Dr. Kashif adds Tuesday 16:00–19:00 → Tuesday 18:30 bookable, Wed 15:00 now outside; Reset restores
+  assert.equal((await validateSlot(2, "2026-12-22", "16:00")).ok, false, "Kashif closed on Tuesday by default")
+  const outside = await saveHours({ id: 2, workDays: [1, 2, 3, 5], start: "16:00", end: "19:00" })
+  assert.equal((await validateSlot(2, "2026-12-22", "18:30")).ok, true, "new Tuesday evening hours are bookable")
+  assert.equal((await validateSlot(2, "2026-12-23", "15:00")).ok, false, "15:00 is before his new start")
+  assert.ok(outside >= 0)
+  doctorById(2)!.start = "15:00" // simulate a fresh server instance with stale memory…
+  await loadHours() // …which reloads the saved hours from the DB
+  assert.equal(doctorById(2)!.start, "16:00")
   await seed()
+  assert.deepEqual([doctorById(2)!.workDays, doctorById(2)!.start, doctorById(2)!.end], [[1, 3, 5], "15:00", "18:00"], "reset restores hours")
+  await loadHours()
+  assert.equal(doctorById(2)!.end, "18:00", "reset restored them in the DB too")
   console.log("booking test: all passed")
 }
 

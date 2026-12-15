@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs"
-import { DOCTORS } from "@/lib/clinic"
+import { applyHours, DEFAULT_HOURS, DOCTORS } from "@/lib/clinic"
 import { sql } from "@/lib/db"
 
 const DEMO_PASSWORD = "Demo123!"
@@ -31,9 +31,11 @@ export async function seed() {
 
   // Batched multi-row statements: one round trip each, so Reset is fast even far from the DB region.
   const doctors = DOCTORS.map((d) => ({ id: d.id, name: d.name, speciality: d.speciality }))
-  const schedules = DOCTORS.flatMap((d) =>
+  // Reset restores the original hours even if a doctor changed theirs.
+  const schedules = DEFAULT_HOURS.flatMap((d) =>
     d.workDays.map((weekday) => ({ doctor_id: d.id, weekday, start_time: d.start, end_time: d.end })),
   )
+  applyHours(DEFAULT_HOURS)
   const users = USERS.map((u) => ({ email: u.email, password_hash: hash, name: u.name, role: u.role, doctor_id: u.doctorId }))
 
   await sql.begin(async (tx) => {

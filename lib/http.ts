@@ -1,3 +1,5 @@
+import { loadHours } from "@/lib/schedule"
+
 /** Thrown inside route handlers; `route()` turns it into `{ error }` JSON with this status. */
 export class HttpError extends Error {
   constructor(
@@ -8,9 +10,11 @@ export class HttpError extends Error {
   }
 }
 
-/** Wraps a route handler: HttpError → its status; anything else → logged + friendly 500. */
+/** Wraps a route handler: HttpError → its status; anything else → logged + friendly 500.
+ *  Loads the doctors' current working hours first, so every check uses what the doctors last saved. */
 export async function route(fn: () => Promise<Response>): Promise<Response> {
   try {
+    await loadHours()
     return await fn()
   } catch (e) {
     if (e instanceof HttpError) return Response.json({ error: e.message }, { status: e.status })
