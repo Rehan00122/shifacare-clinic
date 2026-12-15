@@ -191,23 +191,30 @@ Key points everyone must know:
 
 ---
 
-## 7. Booking rules (`lib/clinic.ts`) — pure functions, self-tested
+## 7. Booking rules — built ✅
 
-`validateSlot(doctorId, date, time, ignoreAppointmentId?)` returns `{ ok: true }` or `{ ok: false, reason, code }`, checked in this order:
+Pure rules in `lib/clinic.ts` (tested by `npm run selftest`); DB-backed checks and writes in `lib/booking.ts` (tested by `npm run test:booking` — ⚠ resets the DB it points at).
 
-| Check | Example message |
+- `checkRules(doctorId, date, time)` (pure) → `{ ok }` or `{ ok:false, code, reason }`
+- `validateSlot(doctorId, date, time)` (DB) = `checkRules` + "is it booked?" → on failure also returns `alternatives: Slot[]`
+- `rankAlternatives(...)`, `freeTimesOn(...)` (pure) · `myAppointments`, `allAppointments`, `bookedSet` (DB reads)
+- `createProposal`, `pendingProposalId`, `cancelProposal`, `confirmProposal` (DB writes; confirm is the **only** place appointments change)
+
+Checked in this order (messages never use pronouns for doctors):
+
+| code | Example message |
 |---|---|
-| Weekend | "The clinic is closed on Saturday 19 December 2026." |
-| Doctor's day | "Dr. Kashif Mir does not work on Tuesdays. He works Monday, Wednesday and Friday." |
-| Time on 30-min grid | "Appointments start on the hour or half hour (e.g. 11:00, 11:30)." |
-| Inside hours | "Dr. Nadia Rehman sees patients 10:00–13:00; the last slot is 12:30." |
-| Not in past (≤ clinic now) | "That time has already passed (clinic date is Tue 15 Dec 2026, 09:00)." |
-| Free in DB | "Friday 18 December 2026 at 11:00 with Dr. Nadia Rehman is already booked." |
+| `closed` | "The clinic is closed on Saturday 19 December 2026. We are open Monday to Friday." |
+| `not_working` | "Dr. Kashif Mir does not see patients on Tuesdays — only on Monday, Wednesday and Friday." |
+| `off_grid` | "Appointments start on the hour or half hour (for example 11:00 or 11:30)." |
+| `outside_hours` | "Dr. Nadia Rehman sees patients 10:00–13:00; the last appointment starts at 12:30." |
+| `past` | "Monday 14 December 2026 at 10:00 has already passed (clinic time is Tuesday 15 December 2026 at 09:00)." |
+| `taken` | "Friday 18 December 2026 at 11:00 with Dr. Nadia Rehman is already booked." |
 
-**Alternatives** (`alternatives(doctorId, date, time)`): look from the requested date forward up to 14 days; take the first **2 days that have free slots for that doctor**, and from each day the **2 free slots closest in time** to the requested time → up to 4 chips. Covers all judge cases:
-- Taken Fri 11:00 → Fri 10:30, Fri 11:30, Mon 11:00, Mon 10:30
-- Saturday → Mon 21 (next working day) + Tue 22
-- Dentist on Tuesday → Wed 16 + Fri 18
+**Alternatives**: from the requested date (or today) forward up to 14 days; the first **2 days with a free slot for that doctor**, and on each the **2 free slots closest in time** → up to 4 chips. Verified:
+- Taken Fri 11:00 → Fri 10:30, Fri 11:30, Mon 10:30, Mon 11:00
+- Saturday → Mon 21 + Tue 22
+- Dentist on Tuesday → Wed 16 (15:30, 16:30 — 16:00 is Usama's) + Fri 18
 
 Never reveal **who** holds a booked slot.
 

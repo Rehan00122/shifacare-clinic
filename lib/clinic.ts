@@ -54,3 +54,97 @@ export function formatShort(slot: string) {
 
 /** Shown in the top bar: "Tue 15 Dec 2026" */
 export const CLINIC_DATE_LABEL = `${formatShort(CLINIC_TODAY)} ${CLINIC_TODAY.slice(0, 4)}`
+
+// ── Slot rules (pure; DB checks live in lib/booking.ts) ───────────────────────
+
+export const isDate = (s: unknown): s is string =>
+  typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(toUtc(s).getTime()) && toUtc(s).toISOString().startsWith(s)
+export const isTime = (s: unknown): s is string => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s)
+
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
+const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`
+const dayName = (date: string) => WEEKDAYS[toUtc(date).getUTCDay()]
+const ISO_DAY_NAMES = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+function joinAnd(items: string[]) {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`
+}
+
+/** "Monday, Wednesday and Friday" */
+export const workDaysText = (doc: Doctor) => joinAnd(doc.workDays.map((d) => ISO_DAY_NAMES[d]))
+
+/** Every bookable start time for a doctor: start … end - 30 min. */
+export function slotTimes(doc: Doctor) {
+  const times: string[] = []
+  for (let m = toMin(doc.start); m + SLOT_MINUTES <= toMin(doc.end); m += SLOT_MINUTES) times.push(toTime(m))
+  return times
+}
+
+export type RuleCode = "closed" | "not_working" | "off_grid" | "outside_hours" | "past"
+export type RuleResult = { ok: true } | { ok: false; code: RuleCode; reason: string }
+
+/** Working day, 30-min grid, inside hours, not in the past. Does NOT check whether the slot is taken. */
+export function checkRules(doctorId: number, date: string, time: string): RuleResult {
+  const doc = doctorById(doctorId)
+  if (!doc) throw new Error(`Unknown doctor ${doctorId}`)
+  const wd = weekday(date)
+  if (wd >= 6) {
+    return { ok: false, code: "closed", reason: `The clinic is closed on ${formatFull(date)}. We are open Monday to Friday.` }
+  }
+  if (!doc.workDays.includes(wd)) {
+    return {
+      ok: false,
+      code: "not_working",
+      reason: `${doc.name} does not see patients on ${dayName(date)}s — only on ${workDaysText(doc)}.`,
+    }
+  }
+  if (toMin(time) % SLOT_MINUTES !== 0) {
+    return { ok: false, code: "off_grid", reason: "Appointments start on the hour or half hour (for example 11:00 or 11:30)." }
+  }
+  const times = slotTimes(doc)
+  if (!times.includes(time)) {
+    return {
+      ok: false,
+      code: "outside_hours",
+      reason: `${doc.name} sees patients ${doc.start}–${doc.end}; the last appointment starts at ${times.at(-1)}.`,
+    }
+  }
+  if (`${date}T${time}` <= CLINIC_NOW) {
+    return { ok: false, code: "past", reason: `${formatFull(`${date}T${time}`)} has already passed (clinic time is ${formatFull(CLINIC_NOW)}).` }
+  }
+  return { ok: true }
+}
+
+export const ALTERNATIVE_HORIZON_DAYS = 14
+
+/** Free, future starts on one day (empty if the doctor doesn't work that day). */
+export function freeTimesOn(doctorId: number, date: string, booked: Set<string>) {
+  const doc = doctorById(doctorId)
+  if (!doc || !doc.workDays.includes(weekday(date))) return []
+  return slotTimes(doc).filter((t) => `${date}T${t}` > CLINIC_NOW && !booked.has(`${date}T${t}`))
+}
+
+/**
+ * Nearest free slots: from the requested date (or today) forward, the first `maxDays` days that have
+ * a free slot, and on each the `perDay` slots closest to the requested time. `booked` holds "YYYY-MM-DDTHH:MM".
+ */
+export function rankAlternatives(doctorId: number, date: string, time: string | null, booked: Set<string>, maxDays = 2, perDay = 2) {
+  const doc = doctorById(doctorId)
+  if (!doc) return []
+  const from = date < CLINIC_TODAY ? CLINIC_TODAY : date
+  const target = time && isTime(time) ? toMin(time) : toMin(doc.start)
+  const out: { doctorId: number; start: string }[] = []
+  let days = 0
+  for (let i = 0; i < ALTERNATIVE_HORIZON_DAYS && days < maxDays; i++) {
+    const d = addDays(from, i)
+    const free = freeTimesOn(doctorId, d, booked)
+    if (!free.length) continue
+    const nearest = free
+      .sort((a, b) => Math.abs(toMin(a) - target) - Math.abs(toMin(b) - target) || toMin(a) - toMin(b))
+      .slice(0, perDay)
+      .sort()
+    out.push(...nearest.map((t) => ({ doctorId, start: `${d}T${t}` })))
+    days++
+  }
+  return out
+}

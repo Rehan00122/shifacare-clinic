@@ -2,7 +2,7 @@
 
 Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lands; update **Now** at the top.
 
-**Now:** Phase 1 — add `LLM_API_KEY` (DeepSeek) in Vercel, then start Phase 2–4 in parallel
+**Now:** Phase 3 — DeepSeek intent + chat API
 
 **Links:** live https://shifacare-clinic-nine.vercel.app · repo https://github.com/Rehan00122/shifacare-clinic (private until submission) · Vercel project `rehankashif68-7665s-projects/shifacare-clinic` (pushes to `main` auto-deploy)
 **Legend:** ✅ done · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -16,7 +16,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 - ✅ `CLAUDE.md` — coding rules
 - ✅ `DESIGN_SYSTEM.md` — Clean Slate, Next.js edition
 
-## Phase 1 — Scaffold (T+0:00 → 0:20) 🟡
+## Phase 1 — Scaffold (T+0:00 → 0:20) ✅
 - ✅ Next.js 16 app created (TypeScript, Tailwind v4, App Router, Cache Components off)
 - ✅ shadcn init (Base UI, Nova) + 13 components added
 - ✅ Clean Slate `globals.css`, Plus Jakarta Sans, sonner + button + field fixes
@@ -29,15 +29,16 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 - ✅ Neon DB added via Vercel Marketplace (`DATABASE_URL` set for all environments)
 - ✅ `npm run db:setup` run against Neon — 3 seed appointments, 8 users
 - ✅ Env vars set: `LLM_BASE_URL`, `LLM_MODEL`, `CLINIC_TODAY`
-- ⛔ `LLM_API_KEY` — teammate with the DeepSeek key adds it (see command in Log)
+- ✅ `LLM_API_KEY` in Vercel Production + `.env.local`
 - ✅ Production deployed; production domain opens with no Vercel login (verified, HTTP 200)
 
-## Phase 2 — Backend core (Person A) ⬜
-- ⬜ `lib/auth.ts` + `/api/login`, `/api/logout` (all 8 demo logins work)
-- ⬜ `lib/clinic.ts` — validateSlot, freeSlots, alternatives, formatFull
-- ⬜ `scripts/selftest.ts` passes
-- ⬜ `lib/booking.ts` — apply proposal in transaction + change_log
-- ⬜ `/api/me/appointments`, `/api/reception/appointments`, `/api/reception/reset`
+## Phase 2 — Backend core ✅
+- ✅ `lib/auth.ts` (bcrypt + sessions table + httpOnly cookie, `requireRole`, `requirePage`) + `lib/http.ts` (`route()` error wrapper)
+- ✅ `/api/login`, `/api/logout` — all 8 demo logins work (email case/spaces ignored), wrong password → clear 401
+- ✅ `lib/clinic.ts` — `checkRules`, `freeTimesOn`, `rankAlternatives`, `workDaysText`; `npm run selftest` passes (incl. all judge alternative cases)
+- ✅ `lib/booking.ts` — reads, `validateSlot`, proposals, `confirmProposal` (transaction + change_log, stale + race safe)
+- ✅ `npm run test:booking` passes on real Postgres: T1 reschedule, T2 history/old slot free, T3 double-book + alternatives, no → nothing booked, two patients racing for one slot → one wins, stale proposal rejected, cancel frees slot, cross-patient confirm blocked
+- ✅ `/api/me/appointments`, `/api/reception/appointments` (filters; doctors forced to own list), `/api/reception/reset` (reception only) — verified on dev server with real cookies (401/403 paths too)
 
 ## Phase 3 — AI + chat API (Person B) ⬜
 - ⬜ `lib/ai.ts` — DeepSeek JSON intent, error/timeout handling
@@ -72,6 +73,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 ---
 
 ## Log
+- Phase 2 done: auth, slot rules, booking engine, reception/patient APIs. Tested with selftest, booking e2e on Postgres, and HTTP checks on dev server (Neon reset afterwards).
 - Planning docs written; design system reduced to Clean Slate.
 - Scaffold done: app builds, Clean Slate theme verified in browser on /login and /patient. DB not connected yet.
 - Deployed: GitHub + Vercel + Neon wired, DB seeded, live at https://shifacare-clinic-nine.vercel.app. Add the AI key with `vercel env add LLM_API_KEY` (production, preview, development) then `vercel env pull .env.local --yes`.

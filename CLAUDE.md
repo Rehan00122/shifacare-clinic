@@ -15,11 +15,14 @@ Next.js (App Router, TypeScript) · Tailwind + shadcn/ui · Neon Postgres via `p
 npm run dev        # local dev (needs .env.local — copy .env.example)
 npm run db:setup   # create tables + seed (idempotent), reads .env.local
 npm run selftest   # assert-based checks for lib/clinic.ts
+npm run test:booking  # e2e checks for lib/booking.ts — ⚠ RESETS the DB in DATABASE_URL
 npm run build      # must pass before pushing (Vercel deploys main)
 ```
 
 ## Where things are
-- `lib/clinic.ts` — CLINIC_TODAY, DOCTORS, date helpers, `formatFull` / `formatShort` / `CLINIC_DATE_LABEL`
+- `lib/clinic.ts` — CLINIC_TODAY, DOCTORS, date helpers, `formatFull` / `formatShort` / `CLINIC_DATE_LABEL`, pure rules `checkRules` / `freeTimesOn` / `rankAlternatives`
+- `lib/booking.ts` — all appointment DB work: `validateSlot`, proposals, `confirmProposal` (only place appointments change)
+- `lib/auth.ts` — `getUser`, `requireRole` (API), `requirePage` (pages); `lib/http.ts` — wrap every route in `route()`, throw `HttpError`
 - `lib/types.ts` — shared contract; `lib/db.ts` — `sql`; `lib/seed.ts` — `seed()` (setup + Reset button)
 - `components/kit/` — PageContainer, PageHeader, SectionCard, EmptyState, FormAlert, EyebrowPill, StatusBadge, ConfirmDialog, TopBar
 - shadcn here imports `cn` from the `cn` package (`import { cn } from "cn"`), and uses Base UI (`render` prop, not `asChild`)
