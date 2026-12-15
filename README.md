@@ -3,7 +3,7 @@
 Patients book, reschedule or cancel appointments by chatting in plain English or Roman Urdu. The AI only understands the request; the backend and database check real schedules, block double bookings and save changes — only after the patient confirms. Reception sees every appointment and change.
 
 - **Live demo:** https://shifacare-clinic-nine.vercel.app
-- **Demo video:** _TODO (Google Drive, "Anyone with the link")_
+- **Demo video:** _Uploaded_
 - **Repository:** https://github.com/Rehan00122/shifacare-clinic
 
 ## Team IDK — *Innovate. Deploy. Konquer.*
