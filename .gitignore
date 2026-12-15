@@ -41,3 +41,8 @@ yarn-error.log*
 next-env.d.ts
 !.env.example
 design-demos/
+
+# video (Remotion) build output
+/video/node_modules
+/video/out
+/video/.raw

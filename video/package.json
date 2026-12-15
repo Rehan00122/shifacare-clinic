@@ -1,0 +1,17 @@
+{
+  "name": "shifacare-demo-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "voice": "python3 voice.py",
+    "render": "node render.mjs video && node mix.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.536",
+    "@remotion/renderer": "4.0.536",
+    "remotion": "4.0.536",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  }
+}

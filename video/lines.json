@@ -1,0 +1,20 @@
+[
+ {"id": "intro", "text": "Meet ShifaCare, an AI booking assistant for a family clinic. Patients book, move or cancel appointments just by asking, in English or Roman Urdu."},
+ {"id": "01_login", "text": "This is the sign in screen. For the demo, every account is one tap away."},
+ {"id": "02_demo", "text": "Let's sign in as Bilal, a patient."},
+ {"id": "03_dashboard", "text": "His dashboard shows his next visit, his upcoming appointments, and his saved chats."},
+ {"id": "04_typed", "text": "He types in Roman Urdu: parson busy hoon, Friday kar do. In other words: I'm busy the day after tomorrow, move it to Friday."},
+ {"id": "05_checking", "text": "The AI only turns his message into a structured request. Our own code then checks Doctor Nadia's real schedule."},
+ {"id": "06_card", "text": "Friday at eleven is free. But nothing changes yet. His appointment stays on Thursday until he presses Confirm."},
+ {"id": "07_done", "text": "He confirms, and the appointment moves to Friday, December eighteenth, at eleven."},
+ {"id": "08_details", "text": "The appointments page shows every visit, with its full change history."},
+ {"id": "09_taken", "text": "Now Hira tries to book Doctor Nadia on Friday at eleven. That slot is already taken, so the double booking is blocked, and she gets the nearest free times instead."},
+ {"id": "10_chip_card", "text": "She taps ten thirty, and checks the details."},
+ {"id": "11_hira_done", "text": "One tap on Confirm, and she's booked."},
+ {"id": "12_emergency", "text": "Emergencies are never booked. Chest pain gets an instant instruction to call one one two two."},
+ {"id": "13_newchat", "text": "Every chat is saved. Start a new one any time, or tap an old chat to pick up where you left off."},
+ {"id": "14_reception", "text": "Reception sees every appointment in the clinic, and exactly what changed, and by whom."},
+ {"id": "15_doctor", "text": "Each doctor gets a read only view of their own schedule."},
+ {"id": "phone", "text": "And it works just as well on a phone."},
+ {"id": "outro", "text": "ShifaCare. Built by team I D K: Innovate, Deploy, Conquer. Thanks for watching."}
+]
