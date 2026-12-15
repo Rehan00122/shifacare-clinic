@@ -2,7 +2,7 @@
 
 ShifaCare AI Clinic Booking Assistant — hackathon project (2.5 h build, judged live on Vercel).
 **Full plan, schema, types, flows and judge checklist: `PROJECT.md`. Read it before any change.**
-**UI tokens and components: `DESIGN_SYSTEM.md` — use the Clean Slate theme only.**
+**UI: Midnight Teal theme** (navy brand `#0b1f33`, teal primary `#0e7490`, cyan accent `#38bdf8`) — tokens live in `app/globals.css` `:root` (they override the Clean Slate values in `DESIGN_SYSTEM.md`; component/screen rules there still apply). Shared pieces: `PageHero`/`HeroStat` (kit), `LoginHero` (animated, CSS-only, `hero-*` classes respect reduced motion).
 **Database: `DB.md`** (schema, relations, normalization, query cookbook). `scripts/schema.sql` is its runnable copy — change both together, keep it normalized (no arrays/JSON for relational data, no derivable columns except the documented snapshots).
 
 ## Stack

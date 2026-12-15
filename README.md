@@ -64,7 +64,8 @@ Other scripts: `npm run selftest` (clinic date/rule checks), `npm run test:booki
 ## Docs
 - `PROJECT.md` — full plan, flows, judge checklist
 - `DB.md` — normalized schema, relations, query cookbook
-- `DESIGN_SYSTEM.md` — Clean Slate design tokens and screen specs
+- `DESIGN_SYSTEM.md` — design rules and screen specs (theme: Midnight Teal, tokens in `app/globals.css`)
+- `docs/ShifaCare-manual-tests.pdf` — 48-step manual test script
 - `PROGRESS.md` — live build status
 
 ## Known limitations

@@ -34,6 +34,7 @@
   --color-brand-deep: var(--brand-deep);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-muted: var(--brand-muted);
+  --color-hero-accent: var(--hero-accent);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-card: var(--card);
@@ -52,41 +53,95 @@
 :root {
   color-scheme: light;
   --background: #ffffff;
-  --foreground: #27272a;
+  --foreground: #0f172a;
   --card: #ffffff;
-  --card-foreground: #18181b;
+  --card-foreground: #0b1324;
   --popover: #ffffff;
-  --popover-foreground: #27272a;
-  --primary: #18181b;
-  --primary-hover: #303033;
-  --primary-subtle: #f1f1f2;
+  --popover-foreground: #0f172a;
+  --primary: #0e7490;
+  --primary-hover: #155e75;
+  --primary-subtle: #e6f7fa;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #3f3f46;
-  --muted: #f4f4f5;
-  --muted-foreground: #686871;
-  --accent: #f4f4f5;
-  --accent-foreground: #27272a;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #334155;
+  --muted: #f1f5f9;
+  --muted-foreground: #5b6b80;
+  --accent: #eef6f9;
+  --accent-foreground: #0f172a;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --error: #dc2626;
   --success: #15803d;
   --success-foreground: #ffffff;
-  --border: #e4e4e7;
-  --input: #d4d4d8;
-  --ring: #52525b;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #0891b2;
   --radius: 1rem;
-  --brand: #27272a;
-  --brand-deep: #18181b;
+  --brand: #0b1f33;
+  --brand-deep: #061423;
   --brand-foreground: #ffffff;
-  --brand-muted: #d4d4d8;
+  --brand-muted: #9fb6cc;
   --login-page-gradient:
-    radial-gradient(circle at 92% 8%, rgb(161 161 170 / 18%), transparent 34%),
-    linear-gradient(145deg, #ffffff 18%, #f4f4f5 100%);
+    radial-gradient(circle at 92% 8%, rgb(56 189 248 / 14%), transparent 36%),
+    linear-gradient(145deg, #ffffff 20%, #f1f6fa 100%);
   --login-brand-gradient:
-    radial-gradient(circle at 18% 14%, rgb(255 255 255 / 13%), transparent 28%),
-    linear-gradient(145deg, #3f3f46 0%, #18181b 58%, #09090b 100%);
+    radial-gradient(circle at 78% 22%, rgb(56 189 248 / 22%), transparent 38%),
+    radial-gradient(circle at 10% 90%, rgb(14 116 144 / 30%), transparent 40%),
+    linear-gradient(160deg, #10304d 0%, #0b1f33 55%, #061423 100%);
+  --hero-accent: #38bdf8;
 }
+
+/* ── Login hero animations (CSS only; off for reduced motion) ── */
+.hero-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 6%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 6%) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 60% 40%, black 30%, transparent 75%);
+}
+@keyframes hero-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+@keyframes hero-spin { to { transform: rotate(360deg) } }
+@keyframes hero-twinkle { 0%, 100% { opacity: .15; transform: scale(.8) } 50% { opacity: .9; transform: scale(1.15) } }
+@keyframes hero-beat { 0%, 100% { transform: scale(1) } 12% { transform: scale(1.25) } 24% { transform: scale(1) } 36% { transform: scale(1.15) } }
+@keyframes hero-ecg { from { stroke-dashoffset: 120 } to { stroke-dashoffset: 0 } }
+@keyframes hero-in { 0% { opacity: 0; transform: translateY(8px) scale(.98) } 100% { opacity: 1; transform: none } }
+/* 12 s chat loop: each step fades in at its slot and stays until the loop restarts */
+@keyframes hero-step1 { 0%, 4% { opacity: 0; transform: translateY(8px) } 10%, 92% { opacity: 1; transform: none } 100% { opacity: 0 } }
+@keyframes hero-step2 { 0%, 14% { opacity: 0 } 18%, 28% { opacity: 1 } 30%, 100% { opacity: 0 } }
+@keyframes hero-step3 { 0%, 28% { opacity: 0; transform: translateY(8px) } 34%, 92% { opacity: 1; transform: none } 100% { opacity: 0 } }
+@keyframes hero-step4 { 0%, 50% { opacity: 0; transform: translateY(8px) } 56%, 92% { opacity: 1; transform: none } 100% { opacity: 0 } }
+@keyframes hero-step5 { 0%, 64% { opacity: 0; transform: translateY(8px) } 70%, 92% { opacity: 1; transform: none } 100% { opacity: 0 } }
+@keyframes hero-press { 0%, 58% { transform: scale(1) } 61% { transform: scale(.92) } 64%, 100% { transform: scale(1) } }
+@keyframes hero-dot { 0%, 100% { opacity: .3 } 50% { opacity: 1 } }
+
+.hero-float { animation: hero-float 6s ease-in-out infinite }
+.hero-float-slow { animation: hero-float 8s ease-in-out infinite }
+.hero-spin { animation: hero-spin 60s linear infinite }
+.hero-spin-rev { animation: hero-spin 80s linear infinite reverse }
+.hero-twinkle { animation: hero-twinkle 3.2s ease-in-out infinite }
+.hero-beat { animation: hero-beat 1.1s ease-in-out infinite }
+.hero-ecg { stroke-dasharray: 120; animation: hero-ecg 2.2s linear infinite }
+.hero-in { animation: hero-in .7s ease-out both }
+.hero-step1 { animation: hero-step1 12s ease-out infinite }
+.hero-step2 { animation: hero-step2 12s ease-out infinite }
+.hero-step3 { animation: hero-step3 12s ease-out infinite }
+.hero-step4 { animation: hero-step4 12s ease-out infinite }
+.hero-step5 { animation: hero-step5 12s ease-out infinite }
+.hero-press { animation: hero-press 12s ease-out infinite }
+.hero-dot { animation: hero-dot 1s ease-in-out infinite }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="hero-"] { animation: none !important; opacity: 1 !important; transform: none !important }
+  .hero-step2 { display: none }
+}
+
+.chat-surface {
+  background-color: color-mix(in oklab, var(--muted) 45%, transparent);
+  background-image: radial-gradient(rgb(14 116 144 / 9%) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+@keyframes live-ping { 75%, 100% { transform: scale(2.2); opacity: 0 } }
+.live-ping { animation: live-ping 1.6s cubic-bezier(0, 0, .2, 1) infinite }
 
 .login-page-background {
   background-color: var(--background);

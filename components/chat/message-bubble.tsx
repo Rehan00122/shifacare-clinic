@@ -1,15 +1,24 @@
 "use client"
 
-import { ArrowRightIcon, CheckIcon, CircleAlertIcon, CircleCheckIcon, Loader2Icon, SirenIcon, XIcon } from "lucide-react"
+import { ArrowRightIcon, BotIcon, CheckIcon, CircleAlertIcon, CircleCheckIcon, Loader2Icon, SirenIcon, XIcon } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { StatusBadge } from "@/components/kit/status-badge"
 import { doctorById, formatFull, formatShort } from "@/lib/clinic"
 import type { ChatMessage, ConfirmCard, Slot } from "@/lib/types"
 
+/** Small bot avatar shown next to assistant messages. */
+export function BotAvatar() {
+  return (
+    <span aria-hidden className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-primary shadow-sm">
+      <BotIcon className="size-3.5 text-hero-accent" />
+    </span>
+  )
+}
+
 export function UserBubble({ text }: { text: string }) {
   return (
-    <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-sm whitespace-pre-line text-primary-foreground">
+    <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-sm bg-gradient-to-br from-primary to-brand px-4 py-2 text-sm break-words whitespace-pre-line text-primary-foreground shadow-sm">
       {text}
     </div>
   )
@@ -17,13 +26,16 @@ export function UserBubble({ text }: { text: string }) {
 
 export function LoadingBubble({ text }: { text: string }) {
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="flex max-w-[85%] items-center gap-2 rounded-2xl rounded-bl-sm bg-muted px-4 py-2 text-sm text-muted-foreground"
-    >
-      <Loader2Icon className="size-3.5 shrink-0 animate-spin" aria-hidden />
-      {text}
+    <div className="flex items-start gap-2">
+      <BotAvatar />
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex max-w-[85%] items-center gap-2 rounded-2xl rounded-bl-sm bg-card px-4 py-2 text-sm text-muted-foreground shadow-xs ring-1 ring-foreground/8"
+      >
+        <Loader2Icon className="size-3.5 shrink-0 animate-spin text-primary" aria-hidden />
+        {text}
+      </div>
     </div>
   )
 }
@@ -42,7 +54,7 @@ function ConfirmCardView({
   onCancel: () => void
 }) {
   return (
-    <div className="mt-2 rounded-xl bg-card p-4 text-foreground ring-1 ring-foreground/10">
+    <div className="mt-2 rounded-xl border-l-4 border-primary bg-card p-4 text-foreground shadow-sm ring-1 ring-foreground/10">
       <div className="flex items-center justify-between gap-2">
         <p className="font-semibold">{CARD_TITLE[card.action]}</p>
         {card.status !== "PENDING" && <StatusBadge status={card.status} />}
@@ -81,7 +93,7 @@ function SlotChips({ slots, active, onPick }: { slots: Slot[]; active: boolean; 
           key={s.start}
           variant="outline"
           size="sm"
-          className="rounded-4xl text-xs tabular-nums"
+          className="rounded-4xl border-primary/30 bg-card text-xs text-primary tabular-nums hover:bg-primary-subtle"
           disabled={!active}
           onClick={() => onPick(s)}
           aria-label={`Choose ${formatFull(s.start)} with ${doctorById(s.doctorId)?.name ?? "the doctor"}`}
@@ -123,11 +135,17 @@ export function AssistantMessage({
 
   const Icon = kind === "success" ? CircleCheckIcon : kind === "error" ? CircleAlertIcon : null
   return (
-    <div className="max-w-[90%]">
+    <div className="flex max-w-[92%] items-start gap-2">
+      <BotAvatar />
+      <div className="min-w-0">
       <div
         className={cn(
-          "flex gap-2 rounded-2xl rounded-bl-sm px-4 py-2 text-sm whitespace-pre-line",
-          kind === "success" ? "bg-success/10 text-success" : kind === "error" ? "bg-error/10 text-error" : "bg-muted",
+          "flex gap-2 rounded-2xl rounded-bl-sm px-4 py-2 text-sm break-words whitespace-pre-line shadow-xs",
+          kind === "success"
+            ? "bg-success/10 text-success ring-1 ring-success/20"
+            : kind === "error"
+              ? "bg-error/10 text-error ring-1 ring-error/20"
+              : "bg-card ring-1 ring-foreground/8",
         )}
       >
         {Icon && <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />}
@@ -144,6 +162,7 @@ export function AssistantMessage({
       {message.alternatives && message.offerAction && (
         <SlotChips slots={message.alternatives} active={isLatest && !busy} onPick={(s) => onPick(message.id, s)} />
       )}
+      </div>
     </div>
   )
 }

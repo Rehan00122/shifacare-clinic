@@ -60,6 +60,38 @@ export function SectionCard({
   )
 }
 
+/** Navy banner that matches the login hero. */
+export function PageHero({ eyebrow, title, desc, children }: { eyebrow?: string; title: string; desc?: string; children?: ReactNode }) {
+  return (
+    <section className="login-brand-panel relative shrink-0 overflow-hidden rounded-2xl p-5 text-brand-foreground shadow-lg shadow-brand/10 md:p-6">
+      <div aria-hidden className="hero-grid pointer-events-none absolute inset-0" />
+      <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full border border-dashed border-brand-foreground/15" />
+      <div className="relative flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          {eyebrow && <p className="text-[11px] font-semibold tracking-[0.18em] text-hero-accent uppercase">{eyebrow}</p>}
+          <h1 className="mt-1 text-2xl font-bold tracking-tight md:text-3xl">{title}</h1>
+          {desc && <p className="mt-1 hidden max-w-xl text-sm text-brand-muted sm:block">{desc}</p>}
+        </div>
+        {children && <div className="flex w-full gap-2 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">{children}</div>}
+      </div>
+    </section>
+  )
+}
+
+export function HeroStat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-xl bg-brand-foreground/[0.08] px-3 py-2.5 ring-1 ring-brand-foreground/15 backdrop-blur sm:min-w-28">
+      <span className="hidden size-8 shrink-0 items-center justify-center rounded-lg bg-brand-foreground/10 sm:flex">
+        <Icon className="size-4 text-hero-accent" aria-hidden />
+      </span>
+      <div className="min-w-0 leading-tight">
+        <p className="text-sm font-bold tabular-nums sm:truncate sm:text-lg">{value}</p>
+        <p className="truncate text-[11px] text-brand-muted sm:text-xs">{label}</p>
+      </div>
+    </div>
+  )
+}
+
 export function EmptyState({
   icon: Icon,
   title,

@@ -2,13 +2,15 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { EyeIcon, EyeOffIcon, Loader2Icon, LockIcon, MailIcon } from "lucide-react"
+import { ChevronRightIcon, EyeIcon, EyeOffIcon, Loader2Icon, LockIcon, MailIcon, UsersRoundIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { FormAlert } from "@/components/kit/layout"
 import { api } from "@/lib/api"
 
+const DEMO_PASSWORD = "Demo123!"
 const DEMO_ACCOUNTS = [
   { email: "bilal@shifacare.example", name: "Bilal Hassan", role: "Patient" },
   { email: "usama@shifacare.example", name: "Usama Tariq", role: "Patient" },
@@ -28,17 +30,31 @@ export function LoginForm() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  const [demoOpen, setDemoOpen] = useState(false)
+
+  async function signIn(loginEmail: string, loginPassword: string) {
     setBusy(true)
     setError(null)
     try {
-      const { redirect } = await api<{ redirect: string }>("/api/login", { email, password })
+      const { redirect } = await api<{ redirect: string }>("/api/login", { email: loginEmail, password: loginPassword })
       router.replace(redirect)
     } catch (err) {
       setError((err as Error).message)
       setBusy(false)
     }
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    signIn(email, password)
+  }
+
+  /** Demo pick: fill the form (so it's visible what happened) and sign in. */
+  function pickDemo(demoEmail: string) {
+    setEmail(demoEmail)
+    setPassword(DEMO_PASSWORD)
+    setDemoOpen(false)
+    signIn(demoEmail, DEMO_PASSWORD)
   }
 
   return (
@@ -92,32 +108,53 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <div className="rounded-xl bg-card p-3 ring-1 ring-foreground/10">
-        <p className="px-1 pb-2 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-          Demo accounts · <span className="normal-case">password Demo123!</span>
-        </p>
-        <ul className="flex flex-col">
-          {DEMO_ACCOUNTS.map((a) => (
-            <li key={a.email}>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail(a.email)
-                  setPassword("Demo123!")
-                  setError(null)
-                }}
-                className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                <span className="min-w-0">
-                  <span className="font-medium">{a.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{a.email}</span>
-                </span>
-                <span className="shrink-0 text-xs text-muted-foreground">{a.role}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <Dialog open={demoOpen} onOpenChange={setDemoOpen}>
+        <DialogTrigger
+          render={
+            <Button variant="outline" className="h-10 w-full border-primary/30 text-primary hover:bg-primary-subtle" disabled={busy} />
+          }
+        >
+          <UsersRoundIcon data-icon="inline-start" aria-hidden />
+          Try a demo account
+        </DialogTrigger>
+        <DialogContent className="gap-3 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Demo accounts</DialogTitle>
+            <DialogDescription>
+              Pick one to sign in. All use the password <span className="font-medium text-foreground">{DEMO_PASSWORD}</span>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="-mx-1 flex max-h-[60dvh] flex-col gap-3 overflow-y-auto px-1">
+            {(["Patient", "Admin", "Doctor"] as const).map((role) => (
+              <div key={role}>
+                <p className="px-1 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                  {role === "Admin" ? "Reception" : `${role}s`}
+                </p>
+                <ul className="flex flex-col gap-1">
+                  {DEMO_ACCOUNTS.filter((a) => a.role === role).map((a) => (
+                    <li key={a.email}>
+                      <button
+                        type="button"
+                        onClick={() => pickDemo(a.email)}
+                        className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm ring-1 ring-foreground/8 transition-colors hover:bg-primary-subtle hover:ring-primary/30 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      >
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-brand text-xs font-semibold text-primary-foreground">
+                          {a.name.replace(/^Dr\.\s*/, "").split(" ").map((p) => p[0]).join("").slice(0, 2)}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium">{a.name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{a.email}</span>
+                        </span>
+                        <ChevronRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

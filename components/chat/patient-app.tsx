@@ -1,14 +1,15 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { BotIcon, CalendarDaysIcon, SendHorizontalIcon } from "lucide-react"
+import { BotIcon, CalendarClockIcon, CalendarDaysIcon, SendHorizontalIcon, SparklesIcon } from "lucide-react"
 import { toast } from "sonner"
 import { AppointmentList } from "@/components/appointments/appointment-list"
-import { AssistantMessage, LoadingBubble, UserBubble } from "@/components/chat/message-bubble"
-import { FormAlert, PageContainer, SectionCard } from "@/components/kit/layout"
+import { AssistantMessage, BotAvatar, LoadingBubble, UserBubble } from "@/components/chat/message-bubble"
+import { FormAlert, HeroStat, PageContainer, PageHero, SectionCard } from "@/components/kit/layout"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { api } from "@/lib/api"
+import { formatShort } from "@/lib/clinic"
 import type { Appointment, ChatMessage, ParseResult, Slot } from "@/lib/types"
 
 const STARTERS = [
@@ -103,9 +104,20 @@ export function PatientApp({ firstName }: { firstName: string }) {
     run("Checking that time…", () => api("/api/chat/pick", { messageId, start: slot.start }).then(() => {}))
 
   const lastId = messages?.at(-1)?.id
+  const upcoming = appointments?.filter((a) => a.status === "BOOKED") ?? []
+  const next = upcoming[0] // myAppointments lists BOOKED first, soonest first
 
   return (
-    <PageContainer className="grid gap-4 lg:h-[calc(100dvh-3.5rem)] lg:grid-cols-[360px_1fr] lg:overflow-hidden">
+    <PageContainer className="gap-4 lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
+      <PageHero
+        eyebrow="Patient portal"
+        title={`Assalam-o-Alaikum, ${firstName}`}
+        desc="Ask in English or Roman Urdu. I check the real schedule — nothing changes until you press Confirm."
+      >
+        <HeroStat icon={CalendarClockIcon} label="Next visit" value={next ? formatShort(next.start) : appointments ? "None yet" : "…"} />
+        <HeroStat icon={SparklesIcon} label="Upcoming" value={appointments ? upcoming.length : "…"} />
+      </PageHero>
+      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[340px_1fr]">
       <SectionCard
         title="My appointments"
         subtitle="Only you can see these"
@@ -117,9 +129,18 @@ export function PatientApp({ firstName }: { firstName: string }) {
 
       <SectionCard
         title="Assistant"
-        subtitle="Book, move or cancel in plain language — English or Roman Urdu"
+        subtitle="English or Roman Urdu"
         icon={BotIcon}
-        className="order-1 flex h-[70dvh] flex-col lg:order-2 lg:h-auto"
+        actions={
+          <span className="flex items-center gap-1.5 rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
+            <span className="relative flex size-2">
+              <span className="live-ping absolute inline-flex size-full rounded-full bg-success" />
+              <span className="relative inline-flex size-2 rounded-full bg-success" />
+            </span>
+            AI online
+          </span>
+        }
+        className="order-1 flex h-[75dvh] min-h-0 flex-col lg:order-2 lg:h-auto"
         footer={
           <form
             className="flex gap-2"
@@ -144,17 +165,26 @@ export function PatientApp({ firstName }: { firstName: string }) {
           </form>
         }
       >
-        <div ref={scroller} className="flex h-full flex-col gap-3 overflow-y-auto p-4" aria-live="polite">
+        <div ref={scroller} className="chat-surface flex h-full flex-col gap-3 overflow-y-auto p-4" aria-live="polite">
           {!messages && !error && <LoadingBubble text="Loading your chat…" />}
           {messages?.length === 0 && !pendingUser && (
             <div className="flex flex-col gap-3">
-              <div className="max-w-[90%] rounded-2xl rounded-bl-sm bg-muted px-4 py-2 text-sm">
-                Hi {firstName}! I can book, move or cancel your appointments. Tell me what you need — nothing changes until you
-                press Confirm.
+              <div className="flex items-start gap-2">
+                <BotAvatar />
+                <div className="max-w-[90%] rounded-2xl rounded-bl-sm bg-card px-4 py-2 text-sm shadow-xs ring-1 ring-foreground/8">
+                  Hi {firstName}! I can book, move or cancel your appointments. Tell me what you need — nothing changes until you
+                  press Confirm.
+                </div>
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1.5 pl-9">
                 {STARTERS.map((s) => (
-                  <Button key={s} variant="outline" size="sm" className="rounded-4xl text-xs" onClick={() => send(s)}>
+                  <Button
+                    key={s}
+                    variant="outline"
+                    size="sm"
+                    className="rounded-4xl border-primary/30 bg-card text-xs text-primary hover:bg-primary-subtle"
+                    onClick={() => send(s)}
+                  >
                     {s}
                   </Button>
                 ))}
@@ -181,6 +211,7 @@ export function PatientApp({ firstName }: { firstName: string }) {
           <FormAlert message={error} />
         </div>
       </SectionCard>
+      </div>
     </PageContainer>
   )
 }

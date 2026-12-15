@@ -1,5 +1,7 @@
 # Design System — Clean Slate (Next.js edition)
 
+> **Update (build day): the app now uses the _Midnight Teal_ palette** — navy brand panels (`--brand #0b1f33`), teal primary (`--primary #0e7490`), cyan accent (`--hero-accent #38bdf8`), animated login hero, navy top bar, `PageHero` banners with `HeroStat` tiles, date-tile appointment cards, bot-avatar chat bubbles, demo accounts in a modal. Source of truth for colours: `app/globals.css` `:root`. Layout/component rules below still apply; the colour values below are the old Clean Slate ones.
+
 Adapted from `DESIGN_SYSTEM_PORTABLE.md` (React + Vite) for this project:
 - **Only the Clean Slate theme, light mode.** Aurora, Sunset, dark mode and the theme picker are removed.
 - **Next.js App Router** instead of Vite + React Router.

@@ -1,10 +1,10 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { CalendarRangeIcon, RefreshCwIcon, RotateCcwIcon } from "lucide-react"
+import { CalendarCheckIcon, CalendarRangeIcon, CalendarXIcon, HistoryIcon, RefreshCwIcon, RotateCcwIcon } from "lucide-react"
 import { toast } from "sonner"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
-import { EmptyState, FormAlert, SectionCard } from "@/components/kit/layout"
+import { EmptyState, FormAlert, HeroStat, PageHero, SectionCard } from "@/components/kit/layout"
 import { StatusBadge } from "@/components/kit/status-badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -26,7 +26,19 @@ function historyText(h: ChangeEntry) {
 }
 
 /** Reception: every appointment + filters + Reset. Doctor: own list only (server enforces it). */
-export function AppointmentsBoard({ canReset, showDoctorFilter }: { canReset: boolean; showDoctorFilter: boolean }) {
+export function AppointmentsBoard({
+  canReset,
+  showDoctorFilter,
+  eyebrow,
+  title,
+  desc,
+}: {
+  canReset: boolean
+  showDoctorFilter: boolean
+  eyebrow: string
+  title: string
+  desc: string
+}) {
   const [rows, setRows] = useState<Appointment[] | null>(null)
   const [doctor, setDoctor] = useState("all")
   const [date, setDate] = useState("")
@@ -67,12 +79,18 @@ export function AppointmentsBoard({ canReset, showDoctorFilter }: { canReset: bo
   }
 
   const booked = rows?.filter((r) => r.status === "BOOKED").length ?? 0
+  const changed = rows?.filter((r) => r.history?.some((h) => h.action !== "BOOKED" || h.by === "patient")).length ?? 0
 
   return (
     <>
+      <PageHero eyebrow={eyebrow} title={title} desc={desc}>
+        <HeroStat icon={CalendarCheckIcon} label="Booked" value={rows ? booked : "…"} />
+        <HeroStat icon={CalendarXIcon} label="Cancelled" value={rows ? rows.length - booked : "…"} />
+        <HeroStat icon={HistoryIcon} label="Changed via chat" value={rows ? changed : "…"} />
+      </PageHero>
       <SectionCard
         title="Appointments"
-        subtitle={rows ? `${booked} booked · ${rows.length - booked} cancelled · refreshes every 10 s` : "Loading…"}
+        subtitle={rows ? `${rows.length} shown · auto-refresh 10 s` : "Loading…"}
         icon={CalendarRangeIcon}
         actions={
           <div className="flex gap-2">
@@ -140,7 +158,7 @@ export function AppointmentsBoard({ canReset, showDoctorFilter }: { canReset: bo
           <EmptyState icon={CalendarRangeIcon} title="No appointments" description="Nothing matches these filters." />
         ) : (
           <Table>
-            <TableHeader>
+            <TableHeader className="bg-muted/60 [&_th]:text-[11px] [&_th]:font-semibold [&_th]:tracking-wide [&_th]:text-muted-foreground [&_th]:uppercase">
               <TableRow>
                 <TableHead className="pl-4">When</TableHead>
                 <TableHead>Patient</TableHead>

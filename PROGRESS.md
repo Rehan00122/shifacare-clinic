@@ -2,7 +2,7 @@
 
 Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lands; update **Now** at the top.
 
-**Now:** UI enhancements (team lead's list). Submission (video, team ID, public repo) at the end.
+**Now:** team runs `docs/ShifaCare-manual-tests.pdf` on the live link. Submission (video, team ID, public repo) at the end.
 
 **Links:** live https://shifacare-clinic-nine.vercel.app · repo https://github.com/Rehan00122/shifacare-clinic (private until submission) · Vercel project `rehankashif68-7665s-projects/shifacare-clinic` (pushes to `main` auto-deploy)
 **Legend:** ✅ done · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -83,6 +83,15 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 - ✅ Token optimization: static system prompt (cache-friendly), patient data moved to the user message, `reply` only when shown, `max_tokens` 300 → ~980 in (~770 cached) / ~50 out per call; usage logged per call + in evals
 - UI changes: team lead gives them directly (not done by Claude)
 
+## Phase 5c — UI polish ✅
+- ✅ 3 theme demos shown (Midnight Teal / Emerald Care / Indigo Pulse) → **Midnight Teal chosen**, now the only theme
+- ✅ Animated login hero (CSS-only): live chat demo loop, pulsing heart-rate card, orbit ring, grid + twinkles; off for reduced motion
+- ✅ Navy top bar, page gradient, `PageHero` banners with stats (patient: next visit; reception/doctor: booked / cancelled / changed via chat)
+- ✅ Appointment date tiles, chat bot avatars, gradient bubbles, “AI online”, dotted chat surface, accent confirm card
+- ✅ Demo accounts moved into a modal (“Try a demo account” → pick → signs in)
+- ✅ Responsive check at 375 / 768 / 1440 px: no sideways page scroll; mobile login header, compact stats, table scrolls inside its card
+- ✅ `docs/ShifaCare-manual-tests.pdf` — 48 manual checks for the team
+
 ## Phase 6 — Submit (T+2:05 → 2:20) ⬜
 - 🟡 README: features, setup, logins, limitations, team (IDK — "Innovate Deploy Konquer" — Rehan Kashif lead, Huda Kashif, Amna Afzal) ✅ — **team ID + video link still TODO** (done at the end)
 - ⬜ Demo video ≤ 3 min on Drive, "Anyone with link", plays in incognito
@@ -93,6 +102,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 ---
 
 ## Log
+- UI polish: Midnight Teal theme, animated login, hero banners, demo-login modal, responsive pass; manual test PDF.
 - Chat history capped at 50 on screen; AI prompt made cache-friendly with per-call token logging; evals still 49/49.
 - Phase 5b: AI evals 49/49, chat edge-case suite added, 5 logic bugs fixed (unsafe yes-shortcut, ambiguous appointment, patient clash, past date, slow AI).
 - Phase 5: all judge tests T1–T4 + security pass on the live link; live data reset to seed afterwards. README features/limitations written.
