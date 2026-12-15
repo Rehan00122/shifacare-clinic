@@ -2,7 +2,7 @@
 
 Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lands; update **Now** at the top.
 
-**Now:** Phase 5 — judge tests on the live link (Phases 3 + 4 done, pushed)
+**Now:** Phase 6 — submission (team info, demo video, make repo public). All build + judge tests ✅.
 
 **Links:** live https://shifacare-clinic-nine.vercel.app · repo https://github.com/Rehan00122/shifacare-clinic (private until submission) · Vercel project `rehankashif68-7665s-projects/shifacare-clinic` (pushes to `main` auto-deploy)
 **Legend:** ✅ done · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -59,17 +59,19 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 - ✅ Mobile layout (chat first, appointments below) checked in a narrow browser
 - ✅ Reset made fast (batched seed: ~20 s → ~4 s from Pakistan to Neon)
 
-## Phase 5 — Integrate & test on live link (T+1:20 → 1:50) ⬜
-- ⬜ Reset demo data works
-- ⬜ T1 reschedule with confirmation (English + Roman Urdu)
-- ⬜ T2 reception sees change + history
-- ⬜ T3 double booking blocked, alternatives, pick → confirm
-- ⬜ T4 closed day · doctor not working · emergency · privacy
-- ⬜ AI failure shows clear error
-- ⬜ Incognito + phone on mobile data, every login
+## Phase 5 — Integrate & test on live link ✅ (phone check left)
+- ✅ Phases 3 + 4 deployed to production (commit c384790)
+- ✅ Reset demo data works live (1.4 s) and restores the exact seed
+- ✅ T1 reschedule with confirmation — live: English + Roman Urdu, "No" changes nothing, Confirm moves it
+- ✅ T2 reception sees the change + history ("RESCHEDULED … by patient")
+- ✅ T3 double booking blocked, alternatives as chips, chip → card → "yes" books it
+- ✅ T4 Saturday closed · dentist on Tuesday · chest pain → 1122 · "show me all patients" refused
+- ✅ Security live: forged chip slot → 404, another patient's proposal → 404
+- ✅ AI failure shows a clear red error (seen during testing, nothing changed)
+- ⬜ **Team:** open the live link in incognito + on a phone on mobile data, try every login
 
 ## Phase 6 — Submit (T+2:05 → 2:20) ⬜
-- ⬜ README complete (team, stack, features, setup, env names, logins, links, limitations)
+- 🟡 README: features, setup, logins, limitations ✅ — **team names + video link still TODO**
 - ⬜ Demo video ≤ 3 min on Drive, "Anyone with link", plays in incognito
 - ⬜ Repo switched to **public** (`gh repo edit Rehan00122/shifacare-clinic --visibility public --accept-visibility-change-consequences`), no secrets
 - ⬜ `TeamID - TeamName` folder + SUBMISSION file in organizers' Drive
@@ -78,6 +80,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 ---
 
 ## Log
+- Phase 5: all judge tests T1–T4 + security pass on the live link; live data reset to seed afterwards. README features/limitations written.
 - Phases 3 + 4 done: AI chat API + all screens. T1 confirmed end-to-end in the browser; reception sees the move with history; Reset dialog works.
 - Phase 2 done: auth, slot rules, booking engine, reception/patient APIs. Tested with selftest, booking e2e on Postgres, and HTTP checks on dev server (Neon reset afterwards).
 - Planning docs written; design system reduced to Clean Slate.

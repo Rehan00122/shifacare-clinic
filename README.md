@@ -26,7 +26,20 @@ Clinic date is fixed to **Tue 15 Dec 2026, 09:00 (Asia/Karachi)** via `CLINIC_TO
 Next.js 16 (App Router, TypeScript) · Tailwind CSS v4 · shadcn/ui (Base UI) · Neon Postgres (`postgres`, raw SQL) · DeepSeek (`deepseek-chat`, via the OpenAI SDK, JSON mode) · Vercel.
 
 ## Features
-_TODO: fill in as built — see PROGRESS.md_
+- **Chat booking in English or Roman Urdu**: book, reschedule ("parson busy hoon, Friday kar do"), cancel, list appointments, ask which times are free.
+- **The AI only interprets.** DeepSeek turns a message into a JSON `Intent`. The backend checks the real doctor hours, clinic days, the 30-minute grid, past times and existing bookings.
+- **Nothing changes without Confirm.** Every change is first a proposal with a confirm card. Only **Confirm** (or a typed "yes / haan / ji") applies it, after checking it again. **Cancel** (or "no / nahi / rehne do") leaves everything as it was.
+- **No double booking, guaranteed by the database**: a partial unique index on `(doctor, start)` for booked rows. If two patients race for the same slot, one wins and the other gets "slot was just taken" plus alternatives.
+- **Alternatives as clickable chips**: the nearest free slots (same day first, then the next working days). Clicking a chip doesn't call the AI. The server accepts only slots it actually offered to that patient.
+- **Every reply states the full date**, e.g. "Friday 18 December 2026 at 11:00".
+- **Safety**:
+  - Emergency words (chest pain, can't breathe, "seene mein dard"…) get a fixed "call 1122" reply and nothing is booked.
+  - No diagnosis, medicines or doses.
+  - Requests for other patients' data are refused, and the reply shows only the patient's own appointments.
+- **Privacy**: the patient's identity comes only from the login session. A patient never sees who holds another slot.
+- **Reception screen**: all appointments, doctor and date filters, a change-history line ("Moved Thu 17 Dec 11:00 → Fri 18 Dec 11:00 by patient"), auto-refresh every 10 s, and **Reset demo data**.
+- **Doctor screen**: the doctor's own schedule, read-only.
+- **Clear errors**: if the AI or the network fails, a red message says nothing was changed. The screen never goes blank.
 
 ## Setup
 
@@ -37,7 +50,7 @@ npm run db:setup             # create tables + seed data
 npm run dev                  # http://localhost:3000
 ```
 
-Other scripts: `npm run selftest` (clinic date/rule checks), `npm run build`, `npm run lint`.
+Other scripts: `npm run selftest` (clinic date/rule checks), `npm run test:booking` (booking end-to-end — **resets the database it points at**), `npm run build`, `npm run lint`.
 
 ### Environment variables
 `DATABASE_URL`, `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `CLINIC_TODAY` — placeholders in `.env.example`. Never commit real values.
@@ -49,4 +62,10 @@ Other scripts: `npm run selftest` (clinic date/rule checks), `npm run build`, `n
 - `PROGRESS.md` — live build status
 
 ## Known limitations
-_TODO_
+- The clinic date is fixed (`CLINIC_TODAY`) for the demo. Times are Karachi local and there is no time-zone switching.
+- Only 3 doctors with fixed weekly hours. There are no holidays, leave, or variable slot lengths.
+- No signup or password reset; only the demo accounts (as required).
+- Reception and doctors can view but not edit appointments. Changes happen through the patient chat.
+- The assistant handles one request per message. If it can't tell which appointment or time is meant, it asks.
+- It depends on the DeepSeek API. If that is down, the chat shows an error and nothing changes.
+- Reception updates by polling every 10 s, not live push.
