@@ -49,7 +49,7 @@ export async function seed() {
 
     // Child-first so no foreign key blocks the delete; one simple-protocol round trip.
     await tx.unsafe(
-      "delete from offered_slots; delete from chat_messages; delete from proposals; delete from change_log; delete from appointments",
+      "delete from offered_slots; delete from chat_messages; delete from conversations; delete from proposals; delete from change_log; delete from appointments",
     )
 
     await tx`

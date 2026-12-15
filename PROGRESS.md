@@ -92,6 +92,12 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 - ✅ Responsive check at 375 / 768 / 1440 px: no sideways page scroll; mobile login header, compact stats, table scrolls inside its card
 - ✅ `docs/ShifaCare-manual-tests.pdf` — 48 manual checks for the team
 
+## Phase 5d — Sidebar + chats ✅
+- ✅ Sidebar app shell (profile + logout at the bottom; top bar + bottom tabs on phones) for patient, reception, doctor
+- ✅ Patient pages: **Dashboard** (next visit, upcoming, quick asks, recent chats) · **Appointments** (details + history, reschedule/cancel via assistant) · **Assistant** (chat)
+- ✅ **New chat** + saved chats (`conversations` table, migration on existing data); old chats read-only; new chat closes any open card; AI context per chat, appointments always fresh
+- ✅ test:chat covers conversations (empty reuse, clean AI context, closed card, dead old chips, other patient's chat id)
+
 ## Phase 6 — Submit (T+2:05 → 2:20) ⬜
 - 🟡 README: features, setup, logins, limitations, team (IDK — "Innovate Deploy Konquer" — Rehan Kashif lead, Huda Kashif, Amna Afzal) ✅ — **team ID + video link still TODO** (done at the end)
 - ⬜ Demo video ≤ 3 min on Drive, "Anyone with link", plays in incognito
@@ -102,6 +108,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 ---
 
 ## Log
+- Sidebar layout, Dashboard / Appointments / Assistant pages, New chat + saved chats.
 - UI polish: Midnight Teal theme, animated login, hero banners, demo-login modal, responsive pass; manual test PDF.
 - Chat history capped at 50 on screen; AI prompt made cache-friendly with per-call token logging; evals still 49/49.
 - Phase 5b: AI evals 49/49, chat edge-case suite added, 5 logic bugs fixed (unsafe yes-shortcut, ambiguous appointment, patient clash, past date, slow AI).

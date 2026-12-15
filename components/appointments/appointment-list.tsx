@@ -11,9 +11,11 @@ import type { Appointment } from "@/lib/types"
 export function AppointmentList({
   appointments,
   highlight,
+  empty = "Ask the assistant to book one.",
 }: {
   appointments: Appointment[] | null
-  highlight: Set<number>
+  highlight?: Set<number>
+  empty?: string
 }) {
   if (!appointments) {
     return (
@@ -24,7 +26,7 @@ export function AppointmentList({
     )
   }
   if (!appointments.length) {
-    return <EmptyState icon={CalendarDaysIcon} title="No appointments yet" description="Ask the assistant to book one." />
+    return <EmptyState icon={CalendarDaysIcon} title="No appointments yet" description={empty} />
   }
   return (
     <ul className="flex flex-col gap-2 p-3">
@@ -35,7 +37,7 @@ export function AppointmentList({
           key={a.id}
           className={cn(
             "flex items-start gap-3 rounded-xl bg-card p-3 ring-1 ring-foreground/8 transition-all duration-700",
-            highlight.has(a.id) && "bg-primary-subtle ring-primary/40",
+            highlight?.has(a.id) && "bg-primary-subtle ring-primary/40",
             a.status === "CANCELLED" && "opacity-60",
           )}
         >

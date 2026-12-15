@@ -26,10 +26,11 @@ npm run build      # must pass before pushing (Vercel deploys main)
 - `lib/booking.ts` — all appointment DB work: `validateSlot`, proposals, `confirmProposal` (only place appointments change)
 - `lib/ai.ts` — DeepSeek → `Intent` only (prompt + shape check); `lib/chat.ts` — chat storage, yes/no + emergency shortcuts, intent → checked reply / proposal / offered slots
 - `lib/api.ts` — browser fetch helper (`{error}` → thrown message)
-- `components/chat/patient-app.tsx` (patient screen), `components/appointments/appointments-board.tsx` (reception + doctor)
+- Patient pages (sidebar shell `components/kit/app-shell.tsx`): `/patient` dashboard (server), `/patient/appointments` (`components/patient/appointments-view.tsx`, details + history), `/patient/chat` (`components/chat/patient-app.tsx`: chat, New chat, saved chats, `?q=` prefill, `?c=` saved chat read-only). `components/appointments/appointments-board.tsx` (reception + doctor)
+- Chats: `conversations` table; current chat = newest. "New chat" (`/api/chat/new`) closes any open card, AI context starts empty; old chats stay saved and read-only.
 - `lib/auth.ts` — `getUser`, `requireRole` (API), `requirePage` (pages); `lib/http.ts` — wrap every route in `route()`, throw `HttpError`
 - `lib/types.ts` — shared contract; `lib/db.ts` — `sql`; `lib/seed.ts` — `seed()` (setup + Reset button)
-- `components/kit/` — PageContainer, PageHeader, SectionCard, EmptyState, FormAlert, EyebrowPill, StatusBadge, ConfirmDialog, TopBar
+- `components/kit/` — PageContainer, PageHeader, SectionCard, EmptyState, FormAlert, EyebrowPill, StatusBadge, ConfirmDialog, AppShell (sidebar + profile + logout; bottom tabs on phones)
 - shadcn here imports `cn` from the `cn` package (`import { cn } from "cn"`), and uses Base UI (`render` prop, not `asChild`)
 - `PROGRESS.md` — live phase checklist; tick items as they land
 

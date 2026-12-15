@@ -19,7 +19,8 @@ erDiagram
   users   ||--o{ proposals        : "patient is asked to confirm"
   appointments |o--o{ proposals   : "reschedule / cancel target"
   doctors |o--o{ proposals        : "book target"
-  users   ||--o{ chat_messages    : "patient's conversation"
+  users   ||--o{ conversations    : "patient's chats"
+  conversations ||--o{ chat_messages : "contains"
   proposals |o--o| chat_messages  : "shown as confirm card in"
   chat_messages ||--o{ offered_slots : "offers"
   doctors ||--o{ offered_slots    : "slot of"
@@ -39,6 +40,8 @@ erDiagram
 | users (**patient**) | proposals | 1 : N | `(patient_id, patient_role)` | cascade | at most 1 PENDING per patient |
 | appointments | proposals | 1 : N (optional) | `appointment_id` | cascade | set only for reschedule / cancel |
 | doctors | proposals | 1 : N (optional) | `doctor_id` | restrict | set only for book |
+| users (**patient**) | conversations | 1 : N | `(patient_id, patient_role)` | cascade | newest = the current chat (“New chat” adds a row) |
+| conversations | chat_messages | 1 : N | `(conversation_id, patient_id)` → `conversations(id, patient_id)` | cascade | composite FK: a message can't sit in another patient's chat |
 | users (**patient**) | chat_messages | 1 : N | `(patient_id, patient_role)` | cascade | |
 | proposals | chat_messages | 1 : 0..1 | `proposal_id` (UNIQUE) | set null | the message that shows the card |
 | chat_messages | offered_slots | 1 : N | `message_id` | cascade | alternative-slot chips |
@@ -149,9 +152,20 @@ create table if not exists proposals (
 create unique index if not exists one_pending_per_patient
   on proposals(patient_id) where status = 'PENDING';
 
+-- One row per chat thread. The patient's current chat is their newest conversation (max id).
+create table if not exists conversations (
+  id           serial primary key,
+  patient_id   int  not null,
+  patient_role text not null default 'patient' check (patient_role = 'patient'),
+  created_at   timestamptz not null default now(),
+  foreign key (patient_id, patient_role) references users(id, role) on delete cascade,
+  unique (id, patient_id)
+);
+
 create table if not exists chat_messages (
   id           serial primary key,
   patient_id   int  not null,
+  conversation_id int not null,
   patient_role text not null default 'patient' check (patient_role = 'patient'),
   sender       text not null check (sender in ('user', 'assistant')),
   kind         text not null default 'normal' check (kind in ('normal', 'success', 'error', 'emergency')),
@@ -161,6 +175,8 @@ create table if not exists chat_messages (
   offer_appointment_id int references appointments(id),                  -- reschedule target of the offer
   created_at   timestamptz not null default now(),
   foreign key (patient_id, patient_role) references users(id, role) on delete cascade,
+  constraint chat_messages_conversation_fk foreign key (conversation_id, patient_id)
+    references conversations(id, patient_id) on delete cascade,
   check (sender = 'assistant' or proposal_id is null),
   constraint chat_messages_offer_check check (
     (offer_action is null         and offer_appointment_id is null) or
@@ -299,7 +315,7 @@ left join proposals p on p.id = m.proposal_id
 left join doctors pd on pd.id = p.doctor_id
 left join appointments pa on pa.id = p.appointment_id
 left join doctors ad on ad.id = pa.doctor_id
-where m.patient_id = ${me}
+where m.patient_id = ${me} and m.conversation_id = ${chat}  -- current chat = max(conversations.id)
 order by m.id;
 ```
 
@@ -308,7 +324,7 @@ order by m.id;
 One idempotent function in a single transaction — used by `npm run db:setup` **and** the reception **Reset demo data** button:
 1. Upsert `doctors` (ids 1/2/3); replace `doctor_schedules` from `DOCTORS` in `lib/clinic.ts`.
 2. Upsert the 8 demo `users` by email → ids stay stable, so **logged-in sessions survive a reset**.
-3. Delete in child-first order: `offered_slots` → `chat_messages` → `proposals` → `change_log` → `appointments`.
+3. Delete in child-first order: `offered_slots` → `chat_messages` → `conversations` → `proposals` → `change_log` → `appointments`.
 4. Insert the 3 seed appointments (Bilal–Nadia Thu 17 Dec 11:00, Usama–Kashif Wed 16 Dec 16:00, Rabia–Amna Thu 17 Dec 11:00 "For her child").
 
 `sessions` is never cleared by reset.

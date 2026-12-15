@@ -13,17 +13,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { api } from "@/lib/api"
-import { DOCTORS, formatFull, formatShort } from "@/lib/clinic"
-import type { Appointment, ChangeEntry } from "@/lib/types"
+import { DOCTORS, formatFull } from "@/lib/clinic"
+import { historyText } from "@/components/appointments/history-text"
+import type { Appointment } from "@/lib/types"
 
 const DOCTOR_ITEMS = [{ value: "all", label: "All doctors" }, ...DOCTORS.map((d) => ({ value: String(d.id), label: d.name }))]
 
-function historyText(h: ChangeEntry) {
-  const by = `by ${h.by}`
-  if (h.action === "RESCHEDULED") return `Moved ${formatShort(h.oldStart!)} → ${formatShort(h.newStart!)} ${by}`
-  if (h.action === "CANCELLED") return `Cancelled ${by}`
-  return `Booked ${by}`
-}
 
 /** Reception: every appointment + filters + Reset. Doctor: own list only (server enforces it). */
 export function AppointmentsBoard({

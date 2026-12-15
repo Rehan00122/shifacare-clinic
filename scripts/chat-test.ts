@@ -3,7 +3,8 @@
 import assert from "node:assert/strict"
 import { myAppointments } from "@/lib/booking"
 import {
-  cancelAndReply, chatHistory, confirmAndReply, isEmergency, isNo, isYes, pickOfferedSlot, replyWithSchedule,
+  cancelAndReply, chatHistory, confirmAndReply, currentConversationId, isEmergency, isNo, isYes, listConversations,
+  pickOfferedSlot, recentForAI, replyWithSchedule, startNewChat,
 } from "@/lib/chat"
 import { sql } from "@/lib/db"
 import { seed } from "@/lib/seed"
@@ -116,6 +117,28 @@ async function main() {
   await replyWithSchedule(usama, intent({ action: "cancel", appointmentId: bAppt.id }))
   m = await last(usama)
   assert.match(m.content, /Dr\. Kashif Mir/, "uses Usama's own appointment, not Bilal's")
+
+  // ── Conversations ("New chat")
+  const bilalChat1 = await currentConversationId(bilal.id)
+  await replyWithSchedule(bilal, intent({ action: "reschedule", appointmentId: bAppt.id, date: "2026-12-21", time: "11:30" }))
+  const openCard = (await last(bilal)).card!
+  await replyWithSchedule(bilal, intent({ action: "availability", doctorId: 1, date: "2026-12-22" }))
+  const oldOffer = await last(bilal)
+  const bilalChat2 = await startNewChat(bilal.id)
+  assert.notEqual(bilalChat2, bilalChat1)
+  assert.equal(await startNewChat(bilal.id), bilalChat2, "empty chat is reused, not duplicated")
+  assert.equal((await chatHistory(bilal.id)).length, 0, "new chat starts empty")
+  assert.equal((await recentForAI(bilal.id)).length, 0, "AI context starts clean")
+  assert.ok((await chatHistory(bilal.id, bilalChat1)).length > 5, "old chat is saved")
+  await confirmAndReply(bilal, openCard.proposalId)
+  assert.match((await last(bilal)).content, /cancelled, so nothing was changed/, "New chat closed the open card")
+  assert.equal((await myAppointments(bilal.id)).find((a) => a.id === bAppt.id)!.start, "2026-12-17T11:30")
+  await assert.rejects(pickOfferedSlot(bilal, oldOffer.id, oldOffer.alternatives![0].start), /no longer available/, "old chat chips are dead")
+  const convs = await listConversations(bilal.id)
+  assert.equal(convs[0].id, bilalChat2)
+  assert.ok(convs[0].current && !convs[1].current)
+  assert.equal((await chatHistory(hira.id, bilalChat1)).length, 0, "another patient's chat id shows nothing")
+  assert.ok((await myAppointments(bilal.id))[0].history!.length >= 1, "own appointments carry history")
 
   await seed()
   console.log("chat test: all passed")

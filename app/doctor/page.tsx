@@ -1,15 +1,14 @@
 import { AppointmentsBoard } from "@/components/appointments/appointments-board"
 import { PageContainer } from "@/components/kit/layout"
-import { TopBar } from "@/components/kit/top-bar"
+import { AppShell } from "@/components/kit/app-shell"
 import { requirePage } from "@/lib/auth"
-import { doctorById, workDaysText } from "@/lib/clinic"
+import { CLINIC_DATE_LABEL, doctorById, workDaysText } from "@/lib/clinic"
 
 export default async function DoctorPage() {
   const user = await requirePage("doctor")
   const d = doctorById(user.doctorId!)!
   return (
-    <>
-      <TopBar user={{ name: user.name, role: user.role }} />
+    <AppShell user={{ name: user.name, role: user.role }} clinicDate={CLINIC_DATE_LABEL}>
       <PageContainer>
         <AppointmentsBoard
           canReset={false}
@@ -19,6 +18,6 @@ export default async function DoctorPage() {
           desc={`${workDaysText(d)}, ${d.start}–${d.end}. Patients book and change appointments through the assistant.`}
         />
       </PageContainer>
-    </>
+    </AppShell>
   )
 }

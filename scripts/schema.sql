@@ -101,9 +101,21 @@ create table if not exists proposals (
 create unique index if not exists one_pending_per_patient
   on proposals(patient_id) where status = 'PENDING';
 
+-- One row per chat thread. The patient's current chat is their newest conversation (max id).
+create table if not exists conversations (
+  id           serial primary key,
+  patient_id   int  not null,
+  patient_role text not null default 'patient' check (patient_role = 'patient'),
+  created_at   timestamptz not null default now(),
+  foreign key (patient_id, patient_role) references users(id, role) on delete cascade,
+  unique (id, patient_id)  -- lets chat_messages prove its conversation belongs to the same patient
+);
+create index if not exists conversations_patient_idx on conversations(patient_id, id);
+
 create table if not exists chat_messages (
   id           serial primary key,
   patient_id   int  not null,
+  conversation_id int not null,
   patient_role text not null default 'patient' check (patient_role = 'patient'),
   sender       text not null check (sender in ('user', 'assistant')),
   kind         text not null default 'normal' check (kind in ('normal', 'success', 'error', 'emergency')),
@@ -113,6 +125,8 @@ create table if not exists chat_messages (
   offer_appointment_id int references appointments(id),                  -- reschedule target of the offer
   created_at   timestamptz not null default now(),
   foreign key (patient_id, patient_role) references users(id, role) on delete cascade,
+  constraint chat_messages_conversation_fk foreign key (conversation_id, patient_id)
+    references conversations(id, patient_id) on delete cascade,
   check (sender = 'assistant' or proposal_id is null),
   constraint chat_messages_offer_check check (
     (offer_action is null         and offer_appointment_id is null) or
@@ -133,6 +147,20 @@ do $$ begin
   );
 exception when duplicate_object then null;
 end $$;
+
+-- Migration: conversations (idempotent). Existing messages go into one conversation per patient.
+alter table chat_messages add column if not exists conversation_id int;
+insert into conversations (patient_id)
+  select distinct patient_id from chat_messages where conversation_id is null;
+update chat_messages m set conversation_id = (select max(c.id) from conversations c where c.patient_id = m.patient_id)
+  where conversation_id is null;
+alter table chat_messages alter column conversation_id set not null;
+do $$ begin
+  alter table chat_messages add constraint chat_messages_conversation_fk foreign key (conversation_id, patient_id)
+    references conversations(id, patient_id) on delete cascade;
+exception when duplicate_object then null;
+end $$;
+create index if not exists chat_messages_conversation_idx on chat_messages(conversation_id, id);
 
 create table if not exists offered_slots (
   message_id int       not null references chat_messages(id) on delete cascade,

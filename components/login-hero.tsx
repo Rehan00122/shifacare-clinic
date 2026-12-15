@@ -2,7 +2,7 @@ import {
   BotIcon, CalendarCheckIcon, CheckIcon, HeartPulseIcon, LanguagesIcon, MessageSquareTextIcon, PlusIcon, ShieldCheckIcon,
   ShieldIcon, StethoscopeIcon,
 } from "lucide-react"
-import { BrandMark } from "@/components/kit/top-bar"
+import { BrandMark } from "@/components/kit/app-shell"
 
 const TWINKLES = [
   [12, 30, 0], [22, 70, 1.1], [48, 18, 0.6], [64, 58, 2], [82, 34, 1.5], [90, 76, 0.3], [36, 86, 2.4], [70, 10, 1.8],

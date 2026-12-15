@@ -4,7 +4,7 @@ import {
   workDaysText,
 } from "@/lib/clinic"
 import {
-  bookedSet, cancelProposal, confirmProposal, createProposal, myAppointments, validateSlot, type Offer,
+  bookedSet, cancelProposal, confirmProposal, createProposal, myAppointments, pendingProposalId, validateSlot, type Offer,
 } from "@/lib/booking"
 import { sql } from "@/lib/db"
 import { HttpError } from "@/lib/http"
@@ -19,12 +19,51 @@ interface SaveOptions {
   slots?: Slot[]
 }
 
+// ── Conversations: the patient's current chat is their newest one ─────────────
+
+export async function currentConversationId(patientId: number) {
+  const [c] = await sql<{ id: number }[]>`select max(id) as id from conversations where patient_id = ${patientId}`
+  if (c?.id) return c.id
+  const [n] = await sql<{ id: number }[]>`insert into conversations (patient_id) values (${patientId}) returning id`
+  return n.id
+}
+
+/** "New chat": closes any open confirm card (so it can't be confirmed later) and starts a fresh thread. */
+export async function startNewChat(patientId: number) {
+  const current = await currentConversationId(patientId)
+  const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from chat_messages where conversation_id = ${current}`
+  if (n === 0) return current // already fresh — don't pile up empty chats
+  const pending = await pendingProposalId(patientId)
+  if (pending) await cancelProposal(patientId, pending)
+  const [c] = await sql<{ id: number }[]>`insert into conversations (patient_id) values (${patientId}) returning id`
+  return c.id
+}
+
+export interface ConversationSummary { id: number; title: string; messages: number; startedAt: string; current: boolean }
+
+/** The patient's chats, newest first. Title = first thing they typed (derived, not stored). */
+export async function listConversations(patientId: number) {
+  const current = await currentConversationId(patientId)
+  const rows = await sql<Omit<ConversationSummary, "current">[]>`
+    select c.id, coalesce(f.content, 'New chat') as title, coalesce(n.messages, 0)::int as messages,
+           to_char(c.created_at at time zone 'Asia/Karachi', 'DD Mon, HH24:MI') as "startedAt"
+    from conversations c
+    left join lateral (select content from chat_messages m where m.conversation_id = c.id and m.sender = 'user'
+                       order by m.id limit 1) f on true
+    left join lateral (select count(*) as messages from chat_messages m where m.conversation_id = c.id) n on true
+    where c.patient_id = ${patientId}
+    order by c.id desc
+    limit 30`
+  return rows.map((r) => ({ ...r, title: r.title.length > 48 ? `${r.title.slice(0, 48)}…` : r.title, current: r.id === current }))
+}
+
 export async function saveMessage(patientId: number, sender: "user" | "assistant", content: string, o: SaveOptions = {}) {
   const offer = o.slots?.length ? o.offer : null
+  const conversationId = await currentConversationId(patientId)
   await sql.begin(async (tx) => {
     const [m] = await tx<{ id: number }[]>`
-      insert into chat_messages (patient_id, sender, kind, content, proposal_id, offer_action, offer_appointment_id)
-      values (${patientId}, ${sender}, ${o.kind ?? "normal"}, ${content}, ${o.proposalId ?? null},
+      insert into chat_messages (patient_id, conversation_id, sender, kind, content, proposal_id, offer_action, offer_appointment_id)
+      values (${patientId}, ${conversationId}, ${sender}, ${o.kind ?? "normal"}, ${content}, ${o.proposalId ?? null},
               ${offer?.action ?? null}, ${offer?.action === "reschedule" ? offer.appointmentId : null})
       returning id`
     for (const s of o.slots ?? []) {
@@ -37,8 +76,9 @@ const say = (p: number, content: string, o?: SaveOptions) => saveMessage(p, "ass
 
 export const HISTORY_LIMIT = 50 // messages shown on screen; the AI sees fewer (recentForAI)
 
-/** Last HISTORY_LIMIT messages for the UI (oldest first), with confirm cards and offered slots. */
-export function chatHistory(patientId: number) {
+/** Last HISTORY_LIMIT messages of one chat (default: current), oldest first, with cards and offered slots. */
+export async function chatHistory(patientId: number, conversationId?: number) {
+  const conv = conversationId ?? (await currentConversationId(patientId))
   return sql<ChatMessage[]>`
     select * from (
     select m.id, m.sender as role, m.kind, m.content, m.offer_action as "offerAction",
@@ -55,7 +95,7 @@ export function chatHistory(patientId: number) {
     left join doctors pd on pd.id = p.doctor_id
     left join appointments pa on pa.id = p.appointment_id
     left join doctors ad on ad.id = pa.doctor_id
-    where m.patient_id = ${patientId}
+    where m.patient_id = ${patientId} and m.conversation_id = ${conv}
     order by m.id desc
     limit ${HISTORY_LIMIT}
     ) recent order by id`
@@ -63,8 +103,10 @@ export function chatHistory(patientId: number) {
 
 /** Last n messages as LLM chat turns (oldest first). */
 export async function recentForAI(patientId: number, n = 10) {
+  const conv = await currentConversationId(patientId) // a new chat starts with a clean slate for the AI
   const rows = await sql<{ role: "user" | "assistant"; content: string }[]>`
-    select sender as role, content from chat_messages where patient_id = ${patientId} order by id desc limit ${n}`
+    select sender as role, content from chat_messages
+    where patient_id = ${patientId} and conversation_id = ${conv} order by id desc limit ${n}`
   return rows.reverse()
 }
 
@@ -235,7 +277,8 @@ export async function pickOfferedSlot(user: SessionUser, messageId: number, star
     select m.offer_action as action, m.offer_appointment_id as "appointmentId", s.doctor_id as "doctorId",
            to_char(s.start, 'YYYY-MM-DD"T"HH24:MI') as start
     from chat_messages m join offered_slots s on s.message_id = m.id
-    where m.id = ${messageId} and m.patient_id = ${user.id} and m.offer_action is not null and s.start = ${start}::timestamp`
+    where m.id = ${messageId} and m.patient_id = ${user.id} and m.offer_action is not null and s.start = ${start}::timestamp
+      and m.conversation_id = (select max(id) from conversations where patient_id = ${user.id})`
   if (!row) throw new HttpError(404, "That option is no longer available.")
   await saveMessage(user.id, "user", `I'll take ${formatFull(row.start)}.`)
   return {

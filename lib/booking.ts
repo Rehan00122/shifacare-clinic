@@ -8,12 +8,26 @@ import type { Appointment, Slot } from "@/lib/types"
 
 // ── Reads ─────────────────────────────────────────────────────────────────────
 
-/** The patient's own appointments, booked first. */
+// Change history of one appointment as JSON (who = the changer's role, never their name).
+const historyJoin = sql`
+    left join lateral (
+      select json_agg(json_build_object(
+               'action', c.action,
+               'oldStart', to_char(c.old_start, 'YYYY-MM-DD"T"HH24:MI'),
+               'newStart', to_char(c.new_start, 'YYYY-MM-DD"T"HH24:MI'),
+               'by', cu.role) order by c.changed_at) as history
+      from change_log c join users cu on cu.id = c.changed_by
+      where c.appointment_id = a.id
+    ) h on true`
+
+/** The patient's own appointments with their history, booked first. */
 export function myAppointments(patientId: number) {
   return sql<Appointment[]>`
     select a.id, a.doctor_id as "doctorId", d.name as "doctorName", d.speciality, u.name as "patientName",
-           to_char(a.start, 'YYYY-MM-DD"T"HH24:MI') as start, a.status, a.reason
+           to_char(a.start, 'YYYY-MM-DD"T"HH24:MI') as start, a.status, a.reason,
+           coalesce(h.history, '[]') as history
     from appointments a join doctors d on d.id = a.doctor_id join users u on u.id = a.patient_id
+    ${historyJoin}
     where a.patient_id = ${patientId}
     order by a.status = 'CANCELLED', a.start`
 }
@@ -27,15 +41,7 @@ export function allAppointments(filter: { doctorId?: number | null; date?: strin
     from appointments a
     join users u on u.id = a.patient_id
     join doctors d on d.id = a.doctor_id
-    left join lateral (
-      select json_agg(json_build_object(
-               'action', c.action,
-               'oldStart', to_char(c.old_start, 'YYYY-MM-DD"T"HH24:MI'),
-               'newStart', to_char(c.new_start, 'YYYY-MM-DD"T"HH24:MI'),
-               'by', cu.role) order by c.changed_at) as history
-      from change_log c join users cu on cu.id = c.changed_by
-      where c.appointment_id = a.id
-    ) h on true
+    ${historyJoin}
     where true
       ${filter.doctorId ? sql`and a.doctor_id = ${filter.doctorId}` : sql``}
       ${filter.date ? sql`and a.start::date = ${filter.date}::date` : sql``}

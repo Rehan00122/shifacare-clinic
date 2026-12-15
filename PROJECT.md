@@ -105,7 +105,7 @@ app/
     reception/reset/route.ts     POST
 components/
   ui/                            shadcn primitives (vendored)
-  kit/                           TopBar, PageContainer, PageHeader, SectionCard, StatusBadge,
+  kit/                           AppShell, PageContainer, PageHeader, SectionCard, StatusBadge,
                                  EmptyState, ConfirmDialog, FormAlert   (DESIGN_SYSTEM.md §6)
   chat/                          ChatPanel, MessageBubble, LoadingBubble, ConfirmCard, SlotChips
   appointments/                  AppointmentList, ReceptionTable
@@ -257,6 +257,8 @@ User clicks Confirm   ─► POST /api/chat/confirm {proposalId}
                → success message; UI refetches My appointments
 User clicks Cancel    ─► POST /api/chat/cancel → "Okay, nothing was changed."
 ```
+
+**Chats (conversations).** Each patient has many chats; the newest is the current one. `POST /api/chat/new` starts a fresh chat (reuses an empty one) and cancels any open proposal so an old card can't be confirmed later. `GET /api/chat/conversations` lists them (title = first user message); `GET /api/chat/history?conversation=ID` shows a saved one (patient-filtered). The AI only sees the current chat's last 10 messages, but always gets the patient's appointments fresh from the DB — so a new chat never forgets who they are or what is booked, and the DB index still blocks double booking.
 
 `/api/chat/check` trusts nothing from the client: it re-checks ownership and validity, so a tampered intent can't book for someone else.
 

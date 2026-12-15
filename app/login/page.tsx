@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 import { LoginForm } from "@/components/login-form"
 import { LoginHero } from "@/components/login-hero"
-import { BrandMark } from "@/components/kit/top-bar"
+import { BrandMark } from "@/components/kit/app-shell"
 import { EyebrowPill } from "@/components/kit/layout"
 import { getUser, homeFor } from "@/lib/auth"
 import { CLINIC_DATE_LABEL } from "@/lib/clinic"
