@@ -82,7 +82,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 - UI changes: team lead gives them directly (not done by Claude)
 
 ## Phase 6 — Submit (T+2:05 → 2:20) ⬜
-- 🟡 README: features, setup, logins, limitations, team (IDK — "Intelligence, Deployed. Kinda." — Rehan Kashif lead, Huda Kashif, Amna Afzal) ✅ — **team ID + video link still TODO** (done at the end)
+- 🟡 README: features, setup, logins, limitations, team (IDK — "Innovate Deploy Konquer" — Rehan Kashif lead, Huda Kashif, Amna Afzal) ✅ — **team ID + video link still TODO** (done at the end)
 - ⬜ Demo video ≤ 3 min on Drive, "Anyone with link", plays in incognito
 - ⬜ Repo switched to **public** (`gh repo edit Rehan00122/shifacare-clinic --visibility public --accept-visibility-change-consequences`), no secrets
 - ⬜ `TeamID - TeamName` folder + SUBMISSION file in organizers' Drive
