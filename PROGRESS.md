@@ -2,7 +2,9 @@
 
 Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lands; update **Now** at the top.
 
-**Now:** Phase 1 — push to GitHub, create Vercel + Neon, run `npm run db:setup`
+**Now:** Phase 1 — add `LLM_API_KEY` (DeepSeek) in Vercel, then start Phase 2–4 in parallel
+
+**Links:** live https://shifacare-clinic-nine.vercel.app · repo https://github.com/Rehan00122/shifacare-clinic (private until submission) · Vercel project `rehankashif68-7665s-projects/shifacare-clinic` (pushes to `main` auto-deploy)
 **Legend:** ✅ done · 🟡 in progress · ⬜ not started · ⛔ blocked
 
 ---
@@ -22,9 +24,13 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 - ✅ `npm run selftest` passes (date helpers)
 - ✅ Design kit (`components/kit/*`) + placeholder pages (/login, /patient, /reception)
 - ✅ `npm run build` + lint pass
-- ⬜ `npm run db:setup` run against Neon (needs DATABASE_URL)
-- ⬜ GitHub repo (public) pushed
-- ⬜ Vercel project + Neon DB + env vars, hello-world deployed, Deployment Protection OFF
+- ✅ GitHub repo pushed (**private** for now — make public right before submitting)
+- ✅ Vercel project linked to GitHub (push to `main` = deploy)
+- ✅ Neon DB added via Vercel Marketplace (`DATABASE_URL` set for all environments)
+- ✅ `npm run db:setup` run against Neon — 3 seed appointments, 8 users
+- ✅ Env vars set: `LLM_BASE_URL`, `LLM_MODEL`, `CLINIC_TODAY`
+- ⛔ `LLM_API_KEY` — teammate with the DeepSeek key adds it (see command in Log)
+- ✅ Production deployed; production domain opens with no Vercel login (verified, HTTP 200)
 
 ## Phase 2 — Backend core (Person A) ⬜
 - ⬜ `lib/auth.ts` + `/api/login`, `/api/logout` (all 8 demo logins work)
@@ -59,7 +65,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 ## Phase 6 — Submit (T+2:05 → 2:20) ⬜
 - ⬜ README complete (team, stack, features, setup, env names, logins, links, limitations)
 - ⬜ Demo video ≤ 3 min on Drive, "Anyone with link", plays in incognito
-- ⬜ Repo public, no secrets
+- ⬜ Repo switched to **public** (`gh repo edit Rehan00122/shifacare-clinic --visibility public --accept-visibility-change-consequences`), no secrets
 - ⬜ `TeamID - TeamName` folder + SUBMISSION file in organizers' Drive
 - ⬜ Code freeze — no redeploy after deadline
 
@@ -68,4 +74,5 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 ## Log
 - Planning docs written; design system reduced to Clean Slate.
 - Scaffold done: app builds, Clean Slate theme verified in browser on /login and /patient. DB not connected yet.
+- Deployed: GitHub + Vercel + Neon wired, DB seeded, live at https://shifacare-clinic-nine.vercel.app. Add the AI key with `vercel env add LLM_API_KEY` (production, preview, development) then `vercel env pull .env.local --yes`.
 - Schema normalized and moved to `DB.md` (9 tables, role-safe FKs, schedules as rows, card via proposal FK, offered_slots table). Verified on local Postgres 18: setup idempotent, 16 constraint/query checks pass.
