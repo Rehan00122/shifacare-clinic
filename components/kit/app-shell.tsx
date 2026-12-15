@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { BotIcon, CalendarDaysIcon, LayoutDashboardIcon, LogOutIcon, StethoscopeIcon, type LucideIcon } from "lucide-react"
 import { cn } from "cn"
+import { formatPhone } from "@/lib/clinic"
 import type { Role } from "@/lib/types"
 
 export function BrandMark() {
@@ -67,7 +68,7 @@ export function AppShell({
   clinicDate,
   children,
 }: {
-  user: { name: string; role: Role }
+  user: { name: string; role: Role; phone?: string | null }
   clinicDate: string
   children: ReactNode
 }) {
@@ -115,6 +116,7 @@ export function AppShell({
             <div className="min-w-0 leading-tight">
               <p className="truncate text-sm font-medium">{user.name}</p>
               <p className="text-xs text-brand-muted capitalize">{user.role}</p>
+              {user.phone && <p className="text-xs tabular-nums text-brand-muted">{formatPhone(user.phone)}</p>}
             </div>
           </div>
           <LogoutButton />

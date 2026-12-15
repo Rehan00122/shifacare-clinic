@@ -79,6 +79,7 @@ create table if not exists users (
   name          text not null,
   role          text not null check (role in ('patient', 'reception', 'doctor')),
   doctor_id     int  unique references doctors(id),   -- 1:1 login for a doctor
+  phone         text check (phone ~ '^03[0-9]{9}$'),  -- patient's contact mobile, normalized 03XXXXXXXXX; asked by the bot before a booking
   unique (id, role),                                  -- target of the role-safe FKs below
   check ((role = 'doctor') = (doctor_id is not null))
 );
@@ -254,7 +255,7 @@ where doctor_id = ${doctorId} and status = 'BOOKED'
   and start >= ${from}::timestamp and start < ${to}::timestamp;
 
 -- Reception list with full history (filters optional)
-select a.id, u.name as "patientName", d.name as "doctorName", d.speciality,
+select a.id, u.name as "patientName", u.phone as "patientPhone", d.name as "doctorName", d.speciality,
        to_char(a.start, 'YYYY-MM-DD"T"HH24:MI') as start, a.status, a.reason,
        coalesce(h.history, '[]') as history
 from appointments a
@@ -324,7 +325,7 @@ order by m.id;
 
 One idempotent function in a single transaction — used by `npm run db:setup` **and** the reception **Reset demo data** button:
 1. Upsert `doctors` (ids 1/2/3); replace `doctor_schedules` from `DOCTORS` in `lib/clinic.ts`.
-2. Upsert the 8 demo `users` by email → ids stay stable, so **logged-in sessions survive a reset**.
+2. Upsert the 8 demo `users` by email → ids stay stable, so **logged-in sessions survive a reset**. `phone` is set back to null (the seed has no phones; the bot asks again).
 3. Delete in child-first order: `offered_slots` → `chat_messages` → `conversations` → `proposals` → `change_log` → `appointments`.
 4. Insert the 3 seed appointments (Bilal–Nadia Thu 17 Dec 11:00, Usama–Kashif Wed 16 Dec 16:00, Rabia–Amna Thu 17 Dec 11:00 "For her child").
 

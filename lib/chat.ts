@@ -1,6 +1,7 @@
 // Chat storage + turning an Intent into a DB-checked reply. Queries follow DB.md §7.
 import {
-  addDays, ALTERNATIVE_HORIZON_DAYS, CLINIC_TODAY, checkRules, doctorById, DOCTORS, formatFull, formatShort, freeTimesOn, rankAlternatives,
+  addDays, ALTERNATIVE_HORIZON_DAYS, CLINIC_TODAY, checkRules, doctorById, DOCTORS, formatFull, formatPhone, formatShort, freeTimesOn,
+  rankAlternatives,
   workDaysText,
 } from "@/lib/clinic"
 import {
@@ -146,6 +147,41 @@ export const isEmergency = (t: string) => EMERGENCY.test(t)
 export const EMERGENCY_REPLY =
   "This sounds like an emergency. Please call 1122 right now or go to the nearest emergency department. I can't arrange emergency care through this chat, and I haven't booked anything."
 
+// A message that is only a phone number (digits with spaces, dashes, +, brackets; 7+ digits) is handled here, not by the AI.
+export const looksLikePhone = (t: string) => /^[\d\s+\-()]+$/.test(t.trim()) && t.replace(/\D/g, "").length >= 7
+/** Pakistani mobile → "03XXXXXXXXX", or null. Accepts 0300…, +92 300…, 0092 300…, 92 300…, 300…. */
+export function normalizePhone(t: string) {
+  const m = t.replace(/[\s\-()]/g, "").match(/^(?:\+92|0092|92|0)?(3\d{9})$/)
+  return m ? `0${m[1]}` : null
+}
+
+export const PHONE_ASK = "Before I book, what mobile number can the clinic reach you on? (e.g. 0300 1234567)"
+const PHONE_INVALID = "That doesn't look like a Pakistani mobile number. Please send it like 0300 1234567 (11 digits starting with 03)."
+
+async function myPhone(patientId: number) {
+  const [u] = await sql<{ phone: string | null }[]>`select phone from users where id = ${patientId}`
+  return u?.phone ?? null
+}
+
+/** Saves the session patient's phone. If the bot had just asked for it before a booking, re-runs that booking. */
+export async function savePhoneAndReply(user: SessionUser, text: string) {
+  const phone = normalizePhone(text)
+  if (!phone) return say(user.id, PHONE_INVALID, { kind: "error" })
+  await sql`update users set phone = ${phone} where id = ${user.id} and role = 'patient'`
+  const [ask] = await sql<{ content: string; doctorId: number | null; start: string | null }[]>`
+    select m.content, s.doctor_id as "doctorId", to_char(s.start, 'YYYY-MM-DD"T"HH24:MI') as start
+    from chat_messages m left join offered_slots s on s.message_id = m.id
+    where m.patient_id = ${user.id} and m.conversation_id = ${await currentConversationId(user.id)} and m.sender = 'assistant'
+      and m.content <> ${PHONE_INVALID}
+    order by m.id desc limit 1`
+  if (ask?.content !== PHONE_ASK || !ask.start) {
+    return say(user.id, `Thanks, saved ${formatPhone(phone)}. Which doctor, day and time would you like to book?`, { kind: "success" })
+  }
+  await say(user.id, `Thanks, saved ${formatPhone(phone)}.`, { kind: "success" })
+  const [date, time] = ask.start.split("T")
+  return replyWithSchedule(user, { action: "book", appointmentId: null, doctorId: ask.doctorId, date, time, reply: null })
+}
+
 // ── Text helpers ──────────────────────────────────────────────────────────────
 
 const slotList = (slots: Slot[]) => slots.map((s) => formatShort(s.start)).join(", ")
@@ -259,6 +295,8 @@ export async function replyWithSchedule(user: SessionUser, intent: Intent) {
   const newStart = `${intent.date}T${intent.time}`
   const clash = ownClash(appts, newStart, null)
   if (clash) return say(p, clash, { kind: "error" })
+  // The requested slot rides along as a chip, so it is re-run once the number is saved (savePhoneAndReply).
+  if (!(await myPhone(p))) return say(p, PHONE_ASK, { offer, slots: [{ doctorId: doctor.id, start: newStart }] })
   const proposalId = await createProposal({ patientId: p, action: "book", doctorId: doctor.id, newStart })
   return say(p, `${formatFull(newStart)} is free with ${doctor.name}. Book this appointment?`, { proposalId })
 }

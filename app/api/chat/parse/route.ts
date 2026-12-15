@@ -2,8 +2,8 @@ import { parseIntent } from "@/lib/ai"
 import { requireRole } from "@/lib/auth"
 import { myAppointments, pendingProposalId } from "@/lib/booking"
 import {
-  cancelAndReply, confirmAndReply, EMERGENCY_REPLY, isEmergency, isNo, isYes, loadingTextFor, recentForAI, replyWithoutSchedule,
-  saveMessage,
+  cancelAndReply, confirmAndReply, EMERGENCY_REPLY, isEmergency, isNo, isYes, loadingTextFor, looksLikePhone, recentForAI,
+  replyWithoutSchedule, saveMessage, savePhoneAndReply,
 } from "@/lib/chat"
 import { HttpError, readJson, route } from "@/lib/http"
 import type { ParseResult } from "@/lib/types"
@@ -26,6 +26,7 @@ export function POST(req: Request) {
     const pending = await pendingProposalId(user.id)
     if (pending && isYes(text)) return (await confirmAndReply(user, pending), done())
     if (pending && isNo(text)) return (await cancelAndReply(user, pending), done())
+    if (looksLikePhone(text)) return (await savePhoneAndReply(user, text), done())
     if (isEmergency(text)) return (await saveMessage(user.id, "assistant", EMERGENCY_REPLY, { kind: "emergency" }), done())
 
     const appts = await myAppointments(user.id)

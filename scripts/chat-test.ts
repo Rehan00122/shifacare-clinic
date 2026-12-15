@@ -1,10 +1,10 @@
 // Edge-case checks for lib/chat.ts (no AI calls — intents are given directly).
 // ⚠ Resets the database to seed data. Run against a throwaway DB: DATABASE_URL=... npm run test:chat
 import assert from "node:assert/strict"
-import { myAppointments } from "@/lib/booking"
+import { allAppointments, myAppointments } from "@/lib/booking"
 import {
-  cancelAndReply, chatHistory, confirmAndReply, currentConversationId, isEmergency, isNo, isYes, listConversations,
-  openChat, pickOfferedSlot, recentForAI, replyWithSchedule, startNewChat,
+  cancelAndReply, chatHistory, confirmAndReply, currentConversationId, isEmergency, isNo, isYes, listConversations, looksLikePhone,
+  normalizePhone, openChat, PHONE_ASK, pickOfferedSlot, recentForAI, replyWithSchedule, savePhoneAndReply, startNewChat,
 } from "@/lib/chat"
 import { sql } from "@/lib/db"
 import { seed } from "@/lib/seed"
@@ -23,6 +23,12 @@ for (const t of ["cancel my appointment", "no I want Monday", "nadia ke paas", "
   assert.ok(!isNo(t), `not no: ${t}`)
 }
 for (const t of ["I have chest pain", "can't breathe", "seene mein dard hai", "abbu behosh ho gaye", "my father collapsed"]) assert.ok(isEmergency(t), `emergency: ${t}`)
+for (const t of ["0300 1234567", "+92 300-1234567", "(0321) 7654321", "12345678"]) assert.ok(looksLikePhone(t), `phone-like: ${t}`)
+for (const t of ["Friday 11:00", "17 12", "book 0300 1234567", "yes"]) assert.ok(!looksLikePhone(t), `not phone-like: ${t}`)
+for (const [t, n] of [["0300 1234567", "03001234567"], ["+92 300 1234567", "03001234567"], ["0092-321-7654321", "03217654321"], ["3001234567", "03001234567"]]) {
+  assert.equal(normalizePhone(t), n, `phone: ${t}`)
+}
+for (const t of ["0423 1234567", "12345678", "0300 12345", "+1 415 555 0100", "0300 12345678"]) assert.equal(normalizePhone(t), null, `bad phone: ${t}`)
 for (const t of ["book a checkup", "my chest x-ray report", "breathing exercises appointment"]) assert.ok(!isEmergency(t), `not emergency: ${t}`)
 
 // ── Chat flow against the DB
@@ -30,7 +36,7 @@ const intent = (i: Partial<Intent>): Intent => ({ action: "book", appointmentId:
 const last = async (u: SessionUser) => (await chatHistory(u.id)).at(-1)!
 
 async function user(email: string): Promise<SessionUser> {
-  const [u] = await sql<SessionUser[]>`select id, email, name, role, doctor_id as "doctorId" from users where email = ${email}`
+  const [u] = await sql<SessionUser[]>`select id, email, name, role, doctor_id as "doctorId", phone from users where email = ${email}`
   return u
 }
 
@@ -81,6 +87,25 @@ async function main() {
   assert.equal(picked.action, "book")
   assert.equal(picked.doctorId, 1)
 
+  // Phone: booking without one asks first (no card); a bad number is rejected; a good one is saved and the booking re-runs
+  await replyWithSchedule(hira, intent({ doctorId: 1, date: "2026-12-21", time: "10:00" }))
+  m = await last(hira)
+  assert.equal(m.content, PHONE_ASK)
+  assert.equal(m.card, null, "no proposal without a phone")
+  assert.equal(m.alternatives![0].start, "2026-12-21T10:00", "requested slot kept as a chip")
+  await savePhoneAndReply(hira, "12345678")
+  m = await last(hira)
+  assert.equal(m.kind, "error")
+  assert.match(m.content, /doesn't look like a Pakistani mobile/)
+  assert.equal((await user(hira.email)).phone, null)
+  await savePhoneAndReply(hira, "0300-1234567")
+  assert.equal((await user(hira.email)).phone, "03001234567")
+  assert.equal((await user(usama.email)).phone, null, "only the session patient's phone changes")
+  assert.match((await chatHistory(hira.id)).at(-2)!.content, /^Thanks, saved 0300 1234567\.$/)
+  m = await last(hira)
+  assert.ok(m.card, "booking re-runs once the number is saved")
+  assert.match(m.content, /Monday 21 December 2026 at 10:00 is free with Dr\. Nadia Rehman/)
+
   // Two cards: the older one is cancelled when a newer one is made; confirming it changes nothing
   await replyWithSchedule(hira, intent({ doctorId: 1, date: "2026-12-21", time: "10:00" }))
   const oldCard = (await last(hira)).card!
@@ -110,8 +135,16 @@ async function main() {
   await replyWithSchedule(hira, intent({ action: "cancel", appointmentId: hAppt.id }))
   await confirmAndReply(hira, (await last(hira)).card!.proposalId)
   assert.equal((await myAppointments(hira.id))[0].status, "CANCELLED")
+  await savePhoneAndReply(usama, "+92 321 7654321") // no pending ask → just saved, no re-run
+  assert.match((await last(usama)).content, /^Thanks, saved 0321 7654321\. Which doctor/)
   await replyWithSchedule(usama, intent({ doctorId: 1, date: "2026-12-21", time: "10:30" }))
   assert.ok((await last(usama)).card, "freed slot can be booked")
+
+  // Phones never leak to another patient; staff (allAppointments) see them
+  for (const msg of await chatHistory(usama.id)) assert.doesNotMatch(msg.content, /1234567/, "Hira's phone not in Usama's chat")
+  for (const a of await myAppointments(usama.id)) assert.ok(!("patientPhone" in a), "patient view has no phone field")
+  const staff = await allAppointments({})
+  assert.ok(staff.some((a) => a.patientName === hira.name && a.patientPhone === "03001234567"))
 
   // Someone else's appointment id is ignored (falls back to the patient's own single appointment)
   await replyWithSchedule(usama, intent({ action: "cancel", appointmentId: bAppt.id }))
@@ -151,6 +184,7 @@ async function main() {
   assert.ok((await myAppointments(bilal.id))[0].history!.length >= 1, "own appointments carry history")
 
   await seed()
+  assert.equal((await user(hira.email)).phone, null, "reset clears phones")
   console.log("chat test: all passed")
   await sql.end()
 }

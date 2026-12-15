@@ -96,6 +96,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 - ✅ Sidebar app shell (profile + logout at the bottom; top bar + bottom tabs on phones) for patient, reception, doctor
 - ✅ Patient pages: **Dashboard** (next visit, upcoming, quick asks, recent chats) · **Appointments** (details + history, reschedule/cancel via assistant) · **Assistant** (chat)
 - ✅ **New chat** + saved chats (`conversations` table, migration on existing data); tap any saved chat to **continue it** (current = most recently opened); switching chats closes any open card; AI context per chat, appointments always fresh
+- ✅ **Contact phone**: `users.phone` (PK mobile, normalized `03XXXXXXXXX`, reset clears it); bot asks before the first booking, saves a phone-only message (no AI) and re-runs the booking; shown on the reception/doctor board and sidebar; test:chat covers ask / bad / save / re-run / no leak
 - ✅ test:chat covers conversations (empty reuse, clean AI context, closed card, dead old chips, other patient's chat id)
 
 ## Phase 6 — Submit (T+2:05 → 2:20) ⬜
@@ -108,6 +109,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 ---
 
 ## Log
+- Contact phone: `users.phone` + bot asks for it before booking; on Neon and deployed.
 - Sidebar layout, Dashboard / Appointments / Assistant pages, New chat + saved chats.
 - UI polish: Midnight Teal theme, animated login, hero banners, demo-login modal, responsive pass; manual test PDF.
 - Chat history capped at 50 on screen; AI prompt made cache-friendly with per-call token logging; evals still 49/49.

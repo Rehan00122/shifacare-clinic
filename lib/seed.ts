@@ -45,7 +45,7 @@ export async function seed() {
     await tx`
       insert into users ${tx(users)}
       on conflict (email) do update set password_hash = excluded.password_hash, name = excluded.name,
-        role = excluded.role, doctor_id = excluded.doctor_id`
+        role = excluded.role, doctor_id = excluded.doctor_id, phone = null`
 
     // Child-first so no foreign key blocks the delete; one simple-protocol round trip.
     await tx.unsafe(

@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { api } from "@/lib/api"
-import { DOCTORS, formatFull } from "@/lib/clinic"
+import { DOCTORS, formatFull, formatPhone } from "@/lib/clinic"
 import { historyText } from "@/components/appointments/history-text"
 import type { Appointment } from "@/lib/types"
 
@@ -168,6 +168,7 @@ export function AppointmentsBoard({
                   <TableCell className="pl-4 font-medium tabular-nums">{formatFull(a.start)}</TableCell>
                   <TableCell>
                     {a.patientName}
+                    {a.patientPhone && <span className="block text-xs tabular-nums text-muted-foreground">{formatPhone(a.patientPhone)}</span>}
                     {a.reason && <span className="block text-xs text-muted-foreground">{a.reason}</span>}
                   </TableCell>
                   {showDoctorFilter && (

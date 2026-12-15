@@ -53,6 +53,9 @@ export function formatShort(slot: string) {
 }
 
 /** Shown in the top bar: "Tue 15 Dec 2026" */
+/** "03001234567" → "0300 1234567" */
+export const formatPhone = (p: string) => `${p.slice(0, 4)} ${p.slice(4)}`
+
 export const CLINIC_DATE_LABEL = `${formatShort(CLINIC_TODAY)} ${CLINIC_TODAY.slice(0, 4)}`
 
 // ── Slot rules (pure; DB checks live in lib/booking.ts) ───────────────────────

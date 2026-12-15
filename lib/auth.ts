@@ -13,10 +13,10 @@ export const homeFor = (role: Role) => ({ patient: "/patient", reception: "/rece
 /** Checks email + password; returns the user or null. */
 export async function verifyLogin(email: string, password: string): Promise<SessionUser | null> {
   const [row] = await sql<(SessionUser & { passwordHash: string })[]>`
-    select id, email, name, role, doctor_id as "doctorId", password_hash as "passwordHash"
+    select id, email, name, role, doctor_id as "doctorId", phone, password_hash as "passwordHash"
     from users where email = ${email.trim().toLowerCase()}`
   if (!row || !(await bcrypt.compare(password, row.passwordHash))) return null
-  return { id: row.id, email: row.email, name: row.name, role: row.role, doctorId: row.doctorId }
+  return { id: row.id, email: row.email, name: row.name, role: row.role, doctorId: row.doctorId, phone: row.phone }
 }
 
 export async function startSession(userId: number) {
@@ -43,7 +43,7 @@ export async function getUser(): Promise<SessionUser | null> {
   const token = (await cookies()).get(COOKIE)?.value
   if (!token) return null
   const [user] = await sql<SessionUser[]>`
-    select u.id, u.email, u.name, u.role, u.doctor_id as "doctorId"
+    select u.id, u.email, u.name, u.role, u.doctor_id as "doctorId", u.phone
     from sessions s join users u on u.id = s.user_id where s.token = ${token}`
   return user ?? null
 }

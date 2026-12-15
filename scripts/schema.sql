@@ -28,6 +28,7 @@ create table if not exists users (
   name          text not null,
   role          text not null check (role in ('patient', 'reception', 'doctor')),
   doctor_id     int  unique references doctors(id),   -- 1:1 login for a doctor
+  phone         text check (phone ~ '^03[0-9]{9}$'),  -- patient's contact mobile, normalized 03XXXXXXXXX; asked by the bot before a booking
   unique (id, role),                                  -- target of the role-safe FKs below
   check ((role = 'doctor') = (doctor_id is not null))
 );
@@ -136,6 +137,9 @@ create table if not exists chat_messages (
   )
 );
 create index if not exists chat_messages_patient_idx on chat_messages(patient_id, id);
+
+-- Migration: patient contact phone (idempotent; no-op on a fresh DB).
+alter table users add column if not exists phone text check (phone ~ '^03[0-9]{9}$');
 
 -- Migration for databases created before the offer columns existed (idempotent; no-op on a fresh DB).
 alter table chat_messages add column if not exists offer_action text check (offer_action in ('book', 'reschedule'));

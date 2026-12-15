@@ -36,6 +36,7 @@ export function myAppointments(patientId: number) {
 export function allAppointments(filter: { doctorId?: number | null; date?: string | null }) {
   return sql<Appointment[]>`
     select a.id, a.doctor_id as "doctorId", d.name as "doctorName", d.speciality, u.name as "patientName",
+           u.phone as "patientPhone",
            to_char(a.start, 'YYYY-MM-DD"T"HH24:MI') as start, a.status, a.reason,
            coalesce(h.history, '[]') as history
     from appointments a

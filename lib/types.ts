@@ -8,6 +8,7 @@ export interface SessionUser {
   name: string
   role: Role
   doctorId: number | null
+  phone: string | null
 }
 
 export type IntentAction =
@@ -69,6 +70,7 @@ export interface Appointment {
   doctorName: string
   speciality: string
   patientName: string
+  patientPhone?: string | null // staff views only (allAppointments)
   start: string // YYYY-MM-DDTHH:MM
   status: "BOOKED" | "CANCELLED"
   reason: string | null
