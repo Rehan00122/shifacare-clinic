@@ -44,13 +44,16 @@ export interface ConfirmCard {
   status: "PENDING" | "CONFIRMED" | "CANCELLED"
 }
 
+export type MessageKind = "normal" | "success" | "error" | "emergency"
+
 export interface ChatMessage {
   id: number
   role: "user" | "assistant"
+  kind: MessageKind
   content: string
-  card?: ConfirmCard
-  alternatives?: Slot[] // rendered as clickable chips
-  kind?: "normal" | "success" | "error" | "emergency"
+  card: ConfirmCard | null
+  alternatives: Slot[] | null // rendered as clickable chips
+  offerAction: "book" | "reschedule" | null // what clicking a chip does
 }
 
 export interface ChangeEntry {
@@ -72,7 +75,5 @@ export interface Appointment {
   history?: ChangeEntry[]
 }
 
-/** /api/chat/parse response */
-export type ParseResult =
-  | { done: true; messages: ChatMessage[] }
-  | { done: false; intent: Intent; loadingText: string }
+/** /api/chat/parse response. done → refetch history; otherwise show loadingText and POST intent to /api/chat/check. */
+export type ParseResult = { done: true } | { done: false; intent: Intent; loadingText: string }

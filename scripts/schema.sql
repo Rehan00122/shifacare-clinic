@@ -109,11 +109,30 @@ create table if not exists chat_messages (
   kind         text not null default 'normal' check (kind in ('normal', 'success', 'error', 'emergency')),
   content      text not null,
   proposal_id  int  unique references proposals(id) on delete set null,  -- the confirm card shown
+  offer_action text check (offer_action in ('book', 'reschedule')),      -- what this message's offered_slots are for
+  offer_appointment_id int references appointments(id),                  -- reschedule target of the offer
   created_at   timestamptz not null default now(),
   foreign key (patient_id, patient_role) references users(id, role) on delete cascade,
-  check (sender = 'assistant' or proposal_id is null)
+  check (sender = 'assistant' or proposal_id is null),
+  constraint chat_messages_offer_check check (
+    (offer_action is null         and offer_appointment_id is null) or
+    (offer_action = 'book'        and offer_appointment_id is null     and sender = 'assistant') or
+    (offer_action = 'reschedule'  and offer_appointment_id is not null and sender = 'assistant')
+  )
 );
 create index if not exists chat_messages_patient_idx on chat_messages(patient_id, id);
+
+-- Migration for databases created before the offer columns existed (idempotent; no-op on a fresh DB).
+alter table chat_messages add column if not exists offer_action text check (offer_action in ('book', 'reschedule'));
+alter table chat_messages add column if not exists offer_appointment_id int references appointments(id);
+do $$ begin
+  alter table chat_messages add constraint chat_messages_offer_check check (
+    (offer_action is null         and offer_appointment_id is null) or
+    (offer_action = 'book'        and offer_appointment_id is null     and sender = 'assistant') or
+    (offer_action = 'reschedule'  and offer_appointment_id is not null and sender = 'assistant')
+  );
+exception when duplicate_object then null;
+end $$;
 
 create table if not exists offered_slots (
   message_id int       not null references chat_messages(id) on delete cascade,

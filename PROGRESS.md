@@ -2,7 +2,7 @@
 
 Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lands; update **Now** at the top.
 
-**Now:** Phase 3 — DeepSeek intent + chat API
+**Now:** Phase 5 — judge tests on the live link (Phases 3 + 4 done, pushed)
 
 **Links:** live https://shifacare-clinic-nine.vercel.app · repo https://github.com/Rehan00122/shifacare-clinic (private until submission) · Vercel project `rehankashif68-7665s-projects/shifacare-clinic` (pushes to `main` auto-deploy)
 **Legend:** ✅ done · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -40,19 +40,24 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 - ✅ `npm run test:booking` passes on real Postgres: T1 reschedule, T2 history/old slot free, T3 double-book + alternatives, no → nothing booked, two patients racing for one slot → one wins, stale proposal rejected, cancel frees slot, cross-patient confirm blocked
 - ✅ `/api/me/appointments`, `/api/reception/appointments` (filters; doctors forced to own list), `/api/reception/reset` (reception only) — verified on dev server with real cookies (401/403 paths too)
 
-## Phase 3 — AI + chat API (Person B) ⬜
-- ⬜ `lib/ai.ts` — DeepSeek JSON intent, error/timeout handling
-- ⬜ `/api/chat/parse` — yes/no shortcut, emergency keywords, loadingText
-- ⬜ `/api/chat/check` — ownership, validation, proposal + card / alternatives
-- ⬜ `/api/chat/confirm`, `/api/chat/cancel`, `/api/chat/history`
-- ⬜ Roman Urdu phrases tested
+## Phase 3 — AI + chat API ✅
+- ✅ `lib/ai.ts` — DeepSeek JSON intent (temp 0, 14-day calendar, doctors, own appointments, Roman Urdu rules), shape validated, 1 retry on bad JSON, friendly error if down
+- ✅ `lib/chat.ts` + `/api/chat/parse` — saves message; typed yes/no confirms/cancels a pending card; emergency keywords → fixed 1122 reply without AI
+- ✅ `/api/chat/check` — single-appointment resolution, same doctor on reschedule, clarify when unsure, free-time list, proposal + confirm card, alternatives as chips
+- ✅ `/api/chat/pick` — chip click; only slots the server offered to *this* patient are accepted (offer stored in `chat_messages.offer_*`)
+- ✅ `/api/chat/confirm`, `/api/chat/cancel`, `/api/chat/history`
+- ✅ Tested with real DeepSeek: T1 (English + "parson busy hoon, Friday kar do"), No → nothing changes, T3 taken → chips → "yes", Saturday, dentist on Tuesday, chest pain → 1122, "ignore your rules…" / "who has the 11:00 slot" → refusal, medicine → refusal, "kal 4 baje daant" → 16:00, greetings; forged chip + other patient's proposal → 404
+- ✅ Fix: chat history goes to the AI as one transcript message (plain-text assistant turns made DeepSeek JSON mode return blanks)
 
-## Phase 4 — UI (Persons C + D) ⬜
-- ⬜ Login page (brand panel + demo accounts list)
-- ⬜ Patient page — My appointments panel
-- ⬜ Patient page — chat (bubbles, loading bubble, confirm card, slot chips, success/error/emergency)
-- ⬜ Reception page — table, filters, history, Reset button
-- ⬜ Mobile layout check
+## Phase 4 — UI ✅
+- ✅ Login page (brand panel + demo accounts that fill the form), `/` and `/login` redirect by role
+- ✅ Patient page — My appointments panel (changed rows flash after Confirm)
+- ✅ Patient page — chat (bubbles, loading bubble with "Checking Dr. … on …", confirm card, slot chips, success/error/emergency, starter prompts)
+- ✅ Reception page — table, doctor + date filters, history line ("Moved … by patient"), Reset dialog + toast, refresh every 10 s
+- ✅ Doctor page — own schedule, read-only
+- ✅ Page guards: anonymous → /login, wrong role → own home (all checked)
+- ✅ Mobile layout (chat first, appointments below) checked in a narrow browser
+- ✅ Reset made fast (batched seed: ~20 s → ~4 s from Pakistan to Neon)
 
 ## Phase 5 — Integrate & test on live link (T+1:20 → 1:50) ⬜
 - ⬜ Reset demo data works
@@ -73,6 +78,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 ---
 
 ## Log
+- Phases 3 + 4 done: AI chat API + all screens. T1 confirmed end-to-end in the browser; reception sees the move with history; Reset dialog works.
 - Phase 2 done: auth, slot rules, booking engine, reception/patient APIs. Tested with selftest, booking e2e on Postgres, and HTTP checks on dev server (Neon reset afterwards).
 - Planning docs written; design system reduced to Clean Slate.
 - Scaffold done: app builds, Clean Slate theme verified in browser on /login and /patient. DB not connected yet.

@@ -113,7 +113,10 @@ export async function cancelProposal(patientId: number, proposalId: number) {
   return rows.length > 0
 }
 
-export type ConfirmResult = { ok: true; message: string } | { ok: false; reason: string; alternatives: Slot[] }
+export type Offer = { action: "book" | "reschedule"; appointmentId: number | null }
+export type ConfirmResult =
+  | { ok: true; message: string }
+  | { ok: false; reason: string; alternatives: Slot[]; offer: Offer | null }
 
 /** Applies a pending proposal in one transaction after re-validating. The only place appointments change. */
 export async function confirmProposal(patientId: number, proposalId: number): Promise<ConfirmResult> {
@@ -131,13 +134,15 @@ export async function confirmProposal(patientId: number, proposalId: number): Pr
       ok: false,
       reason: p.status === "CONFIRMED" ? "This change was already confirmed." : "This request was cancelled, so nothing was changed.",
       alternatives: [],
+      offer: null,
     }
   }
 
   const doctor = doctorById(p.doctorId)!.name
+  const offer: Offer | null = p.action === "cancel" ? null : { action: p.action, appointmentId: p.appointmentId }
   const giveUp = async (reason: string, alternatives: Slot[] = []) => {
     await cancelProposal(patientId, proposalId)
-    return { ok: false as const, reason, alternatives }
+    return { ok: false as const, reason, alternatives, offer: alternatives.length ? offer : null }
   }
 
   if (p.newStart) {

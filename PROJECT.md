@@ -231,7 +231,8 @@ User types ─► UI shows bubble + loader "Understanding your request…"
                2. pending proposal + message is yes/haan/ji/ok/confirm  → confirm it   (no AI)
                   pending proposal + message is no/nahi/rehne do/cancel → cancel it   (no AI)
                3. emergency keywords → fixed 1122 reply                             (no AI)
-               4. DeepSeek → Intent
+               4. DeepSeek → Intent (last 10 messages sent as ONE transcript user message —
+                  plain-text assistant turns make DeepSeek JSON mode return blanks)
                5. emergency/refuse/clarify/smalltalk/list → final reply, done
                6. otherwise → return {intent, loadingText}
                   e.g. "Checking Dr. Nadia Rehman's availability on Friday 18 December…"
@@ -247,7 +248,9 @@ User types ─► UI shows bubble + loader "Understanding your request…"
                   reply "11:00 on Fri 18 Dec is free. Move your appointment from
                   Thursday 17 December 2026 at 11:00 to Friday 18 December 2026 at 11:00?"
                   + ConfirmCard [Confirm] [Cancel]
-User clicks slot chip ─► POST /api/chat/check {intent with that slot}   (no AI)
+User clicks slot chip ─► POST /api/chat/pick {messageId, start}   (no AI)
+               server checks the slot was offered in THIS patient's message, rebuilds the intent
+               from chat_messages.offer_action / offer_appointment_id, then runs the /check steps
 User clicks Confirm   ─► POST /api/chat/confirm {proposalId}
                re-validate → transaction: apply + change_log + proposal CONFIRMED
                unique-violation (23505) → "Sorry, that slot was just taken" + fresh alternatives

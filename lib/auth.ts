@@ -16,8 +16,7 @@ export async function verifyLogin(email: string, password: string): Promise<Sess
     select id, email, name, role, doctor_id as "doctorId", password_hash as "passwordHash"
     from users where email = ${email.trim().toLowerCase()}`
   if (!row || !(await bcrypt.compare(password, row.passwordHash))) return null
-  const { passwordHash: _, ...user } = row
-  return user
+  return { id: row.id, email: row.email, name: row.name, role: row.role, doctorId: row.doctorId }
 }
 
 export async function startSession(userId: number) {

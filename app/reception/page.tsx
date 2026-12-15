@@ -1,18 +1,16 @@
-import { CalendarRangeIcon } from "lucide-react"
-import { EmptyState, PageContainer, PageHeader, SectionCard } from "@/components/kit/layout"
-import { StatusBadge } from "@/components/kit/status-badge"
+import { AppointmentsBoard } from "@/components/appointments/appointments-board"
+import { PageContainer, PageHeader } from "@/components/kit/layout"
 import { TopBar } from "@/components/kit/top-bar"
+import { requirePage } from "@/lib/auth"
 
-// Placeholder — Person D builds the real page from DESIGN_SYSTEM.md §7 (Reception).
-export default function ReceptionPage() {
+export default async function ReceptionPage() {
+  const user = await requirePage("reception")
   return (
     <>
-      <TopBar user={{ name: "Reception", role: "reception" }} />
+      <TopBar user={{ name: user.name, role: user.role }} />
       <PageContainer>
-        <PageHeader title="All appointments" desc="Every booking and change across the clinic." />
-        <SectionCard title="Appointments" icon={CalendarRangeIcon} actions={<StatusBadge status="BOOKED" />}>
-          <EmptyState icon={CalendarRangeIcon} title="Table goes here" />
-        </SectionCard>
+        <PageHeader title="All appointments" desc="Every booking and change across the clinic, with who made it." />
+        <AppointmentsBoard canReset showDoctorFilter />
       </PageContainer>
     </>
   )

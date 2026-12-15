@@ -1,6 +1,6 @@
 # Database design
 
-Postgres (Neon). Runnable DDL: **`scripts/schema.sql`** (identical to §3 here — change both together).
+Postgres (Neon). Runnable DDL: **`scripts/schema.sql`** (same as §3 here, plus an idempotent migration block for databases created before a column was added — change both together).
 Apply with `npm run db:setup` (creates tables + loads seed).
 
 ---
@@ -42,6 +42,7 @@ erDiagram
 | users (**patient**) | chat_messages | 1 : N | `(patient_id, patient_role)` | cascade | |
 | proposals | chat_messages | 1 : 0..1 | `proposal_id` (UNIQUE) | set null | the message that shows the card |
 | chat_messages | offered_slots | 1 : N | `message_id` | cascade | alternative-slot chips |
+| appointments | chat_messages | 1 : N (optional) | `offer_appointment_id` | restrict | which appointment an offer of new times would move (`offer_action = 'reschedule'`) |
 | doctors | offered_slots | 1 : N | `doctor_id` | restrict | |
 
 **Role-safe foreign keys.** `appointments`, `proposals` and `chat_messages` reference `users(id, role)` together with a column `patient_role` that is fixed to `'patient'` (default + check). The database itself therefore refuses an appointment or chat that belongs to a reception or doctor account. Inserts don't mention `patient_role`; the default fills it.
@@ -156,9 +157,16 @@ create table if not exists chat_messages (
   kind         text not null default 'normal' check (kind in ('normal', 'success', 'error', 'emergency')),
   content      text not null,
   proposal_id  int  unique references proposals(id) on delete set null,  -- the confirm card shown
+  offer_action text check (offer_action in ('book', 'reschedule')),      -- what this message's offered_slots are for
+  offer_appointment_id int references appointments(id),                  -- reschedule target of the offer
   created_at   timestamptz not null default now(),
   foreign key (patient_id, patient_role) references users(id, role) on delete cascade,
-  check (sender = 'assistant' or proposal_id is null)
+  check (sender = 'assistant' or proposal_id is null),
+  constraint chat_messages_offer_check check (
+    (offer_action is null         and offer_appointment_id is null) or
+    (offer_action = 'book'        and offer_appointment_id is null     and sender = 'assistant') or
+    (offer_action = 'reschedule'  and offer_appointment_id is not null and sender = 'assistant')
+  )
 );
 create index if not exists chat_messages_patient_idx on chat_messages(patient_id, id);
 
@@ -181,6 +189,8 @@ create table if not exists offered_slots (
 **Deliberate snapshot columns (not redundancy).** These record a value *at a moment in time*, so they can't be derived later:
 - `change_log.old_start` / `new_start` — history must survive future changes to the appointment.
 - `proposals.old_start` — what the patient was shown ("from Thu 17 Dec 11:00"). On confirm, the update requires `appointments.start = proposals.old_start`, so a proposal made stale by another change is rejected instead of silently applied.
+
+**Offers are server-side facts.** When the assistant offers alternative slots, the message stores *what they are for* (`offer_action`, and for a reschedule `offer_appointment_id`) and each slot is a row in `offered_slots`. Clicking a chip sends only `(messageId, start)`; the server checks that this exact slot was offered in **that patient's** message and rebuilds the request from the DB — the browser can't inject a different doctor, appointment or action.
 
 **Status vs. rows.** Cancelling sets `status = 'CANCELLED'` rather than deleting, so history and reception's view stay complete. The partial unique index ignores cancelled rows, so a cancelled slot becomes free again.
 
@@ -275,7 +285,7 @@ where p.id = ${proposalId} and p.patient_id = ${me} and p.status = 'PENDING' and
 returning a.id;  -- then change_log 'CANCELLED' (new_start null) + proposal CONFIRMED
 
 -- Chat history with confirm card and offered slots
-select m.id, m.sender as role, m.kind, m.content,
+select m.id, m.sender as role, m.kind, m.content, m.offer_action as "offerAction",
        case when p.id is null then null else json_build_object(
          'proposalId', p.id, 'action', p.action, 'status', p.status,
          'doctorName', coalesce(pd.name, ad.name),

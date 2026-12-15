@@ -29,39 +29,33 @@ const APPOINTMENTS = [
 export async function seed() {
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10)
 
+  // Batched multi-row statements: one round trip each, so Reset is fast even far from the DB region.
+  const doctors = DOCTORS.map((d) => ({ id: d.id, name: d.name, speciality: d.speciality }))
+  const schedules = DOCTORS.flatMap((d) =>
+    d.workDays.map((weekday) => ({ doctor_id: d.id, weekday, start_time: d.start, end_time: d.end })),
+  )
+  const users = USERS.map((u) => ({ email: u.email, password_hash: hash, name: u.name, role: u.role, doctor_id: u.doctorId }))
+
   await sql.begin(async (tx) => {
-    for (const d of DOCTORS) {
-      await tx`
-        insert into doctors (id, name, speciality) values (${d.id}, ${d.name}, ${d.speciality})
-        on conflict (id) do update set name = excluded.name, speciality = excluded.speciality`
-      await tx`delete from doctor_schedules where doctor_id = ${d.id}`
-      for (const day of d.workDays) {
-        await tx`
-          insert into doctor_schedules (doctor_id, weekday, start_time, end_time)
-          values (${d.id}, ${day}, ${d.start}, ${d.end})`
-      }
-    }
+    await tx`
+      insert into doctors ${tx(doctors)}
+      on conflict (id) do update set name = excluded.name, speciality = excluded.speciality`
+    await tx`delete from doctor_schedules`
+    await tx`insert into doctor_schedules ${tx(schedules)}`
+    await tx`
+      insert into users ${tx(users)}
+      on conflict (email) do update set password_hash = excluded.password_hash, name = excluded.name,
+        role = excluded.role, doctor_id = excluded.doctor_id`
 
-    for (const u of USERS) {
-      await tx`
-        insert into users (email, password_hash, name, role, doctor_id)
-        values (${u.email}, ${hash}, ${u.name}, ${u.role}, ${u.doctorId})
-        on conflict (email) do update set password_hash = excluded.password_hash, name = excluded.name,
-          role = excluded.role, doctor_id = excluded.doctor_id`
-    }
+    // Child-first so no foreign key blocks the delete; one simple-protocol round trip.
+    await tx.unsafe(
+      "delete from offered_slots; delete from chat_messages; delete from proposals; delete from change_log; delete from appointments",
+    )
 
-    // Child-first so no foreign key blocks the delete.
-    await tx`delete from offered_slots`
-    await tx`delete from chat_messages`
-    await tx`delete from proposals`
-    await tx`delete from change_log`
-    await tx`delete from appointments`
-
-    for (const a of APPOINTMENTS) {
-      await tx`
-        insert into appointments (doctor_id, patient_id, start, reason)
-        select ${a.doctorId}, id, ${a.start}::timestamp, ${a.reason}
-        from users where email = ${a.email}`
-    }
+    await tx`
+      insert into appointments (doctor_id, patient_id, start, reason)
+      select v.doctor_id::int, u.id, v.start::timestamp, v.reason
+      from (values ${tx(APPOINTMENTS.map((a) => [a.doctorId, a.email, a.start, a.reason]))}) as v(doctor_id, email, start, reason)
+      join users u on u.email = v.email`
   })
 }

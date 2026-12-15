@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
+import { getUser, homeFor } from "@/lib/auth"
 
-// shortcut: always sends to /login; once lib/auth.ts exists, redirect by role (PROJECT.md §4).
-export default function Home() {
-  redirect("/login")
+export default async function Home() {
+  const user = await getUser()
+  redirect(user ? homeFor(user.role) : "/login")
 }
