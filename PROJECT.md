@@ -230,7 +230,7 @@ User types ─► UI shows bubble + loader "Understanding your request…"
                1. save user message
                2. pending proposal + message is yes/haan/ji/ok/confirm  → confirm it   (no AI)
                   pending proposal + message is no/nahi/rehne do/cancel → cancel it   (no AI)
-               2b. message is only a phone number → validate, save to users.phone, re-run the asked booking (no AI)
+               2b. message is only a phone number → validate, save to users.phone (no AI). Optional: offered after a confirmed booking
                3. emergency keywords → fixed 1122 reply                             (no AI)
                4. DeepSeek → Intent (last 10 messages sent as ONE transcript user message —
                   plain-text assistant turns make DeepSeek JSON mode return blanks)

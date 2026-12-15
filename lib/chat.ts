@@ -155,7 +155,8 @@ export function normalizePhone(t: string) {
   return m ? `0${m[1]}` : null
 }
 
-export const PHONE_ASK = "Before I book, what mobile number can the clinic reach you on? (e.g. 0300 1234567)"
+// Optional: asked once, right after a confirmed booking, only if no number is on file. Booking never waits for it.
+export const PHONE_ASK = "Optional: if you'd like the clinic to be able to reach you, send your mobile number (e.g. 0300 1234567). Or just carry on."
 const PHONE_INVALID = "That doesn't look like a Pakistani mobile number. Please send it like 0300 1234567 (11 digits starting with 03)."
 
 async function myPhone(patientId: number) {
@@ -163,23 +164,12 @@ async function myPhone(patientId: number) {
   return u?.phone ?? null
 }
 
-/** Saves the session patient's phone. If the bot had just asked for it before a booking, re-runs that booking. */
+/** Saves the session patient's phone (only theirs). */
 export async function savePhoneAndReply(user: SessionUser, text: string) {
   const phone = normalizePhone(text)
   if (!phone) return say(user.id, PHONE_INVALID, { kind: "error" })
   await sql`update users set phone = ${phone} where id = ${user.id} and role = 'patient'`
-  const [ask] = await sql<{ content: string; doctorId: number | null; start: string | null }[]>`
-    select m.content, s.doctor_id as "doctorId", to_char(s.start, 'YYYY-MM-DD"T"HH24:MI') as start
-    from chat_messages m left join offered_slots s on s.message_id = m.id
-    where m.patient_id = ${user.id} and m.conversation_id = ${await currentConversationId(user.id)} and m.sender = 'assistant'
-      and m.content <> ${PHONE_INVALID}
-    order by m.id desc limit 1`
-  if (ask?.content !== PHONE_ASK || !ask.start) {
-    return say(user.id, `Thanks, saved ${formatPhone(phone)}. Which doctor, day and time would you like to book?`, { kind: "success" })
-  }
-  await say(user.id, `Thanks, saved ${formatPhone(phone)}.`, { kind: "success" })
-  const [date, time] = ask.start.split("T")
-  return replyWithSchedule(user, { action: "book", appointmentId: null, doctorId: ask.doctorId, date, time, reply: null })
+  return say(user.id, `Thanks, saved ${formatPhone(phone)}. The clinic can now reach you.`, { kind: "success" })
 }
 
 // ── Text helpers ──────────────────────────────────────────────────────────────
@@ -295,8 +285,6 @@ export async function replyWithSchedule(user: SessionUser, intent: Intent) {
   const newStart = `${intent.date}T${intent.time}`
   const clash = ownClash(appts, newStart, null)
   if (clash) return say(p, clash, { kind: "error" })
-  // The requested slot rides along as a chip, so it is re-run once the number is saved (savePhoneAndReply).
-  if (!(await myPhone(p))) return say(p, PHONE_ASK, { offer, slots: [{ doctorId: doctor.id, start: newStart }] })
   const proposalId = await createProposal({ patientId: p, action: "book", doctorId: doctor.id, newStart })
   return say(p, `${formatFull(newStart)} is free with ${doctor.name}. Book this appointment?`, { proposalId })
 }
@@ -318,7 +306,12 @@ function offerAlternatives(p: number, reason: string, slots: Slot[], offer: Offe
 
 export async function confirmAndReply(user: SessionUser, proposalId: number) {
   const r = await confirmProposal(user.id, proposalId)
-  if (r.ok) return say(user.id, r.message, { kind: "success" })
+  if (r.ok) {
+    await say(user.id, r.message, { kind: "success" })
+    const [p] = await sql<{ action: string }[]>`select action from proposals where id = ${proposalId} and patient_id = ${user.id}`
+    if (p?.action === "book" && !(await myPhone(user.id))) await say(user.id, PHONE_ASK)
+    return
+  }
   const text = r.alternatives.length ? `${r.reason} The nearest free times are: ${slotList(r.alternatives)}.` : r.reason
   return say(user.id, text, { kind: "error", offer: r.offer, slots: r.alternatives })
 }

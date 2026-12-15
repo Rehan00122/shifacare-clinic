@@ -47,7 +47,7 @@ Next.js 16 (App Router, TypeScript) · Tailwind CSS v4 · shadcn/ui (Base UI) ·
 - **Doctor screen**: the doctor's own schedule, read-only.
 - **Patient app with a sidebar**: Dashboard (next visit, quick asks, recent chats), Appointments (details + full change history, reschedule/cancel via the assistant) and the Assistant. On phones the sidebar becomes a bottom tab bar.
 - **Saved, resumable chats**: "New chat" starts fresh; tap any old chat to continue it. The AI only sees the open chat, but always reads the patient's real appointments, so a new chat never forgets who they are or what is booked.
-- **Contact phone**: before a patient's first booking the assistant asks for a mobile number (03XX XXXXXXX), saves it, then carries on. Reception sees it next to the patient.
+- **Optional contact phone**: booking never waits for it. After a confirmed booking, if no number is on file, the assistant offers to take a mobile number (03XX XXXXXXX); sending one saves it. Reception sees it next to the patient.
 - **Clear errors**: if the AI or the network fails, a red message says nothing was changed. The screen never goes blank.
 
 ## Setup

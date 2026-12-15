@@ -87,12 +87,16 @@ async function main() {
   assert.equal(picked.action, "book")
   assert.equal(picked.doctorId, 1)
 
-  // Phone: booking without one asks first (no card); a bad number is rejected; a good one is saved and the booking re-runs
-  await replyWithSchedule(hira, intent({ doctorId: 1, date: "2026-12-21", time: "10:00" }))
+  // Phone is optional: booking works without one; after a confirmed booking the bot offers to take it
+  await replyWithSchedule(hira, intent({ doctorId: 1, date: "2026-12-21", time: "09:00" }))
+  assert.ok(!(await last(hira)).card, "(closed hour — no card)")
+  await replyWithSchedule(hira, intent({ doctorId: 3, date: "2026-12-22", time: "11:00" }))
   m = await last(hira)
-  assert.equal(m.content, PHONE_ASK)
-  assert.equal(m.card, null, "no proposal without a phone")
-  assert.equal(m.alternatives![0].start, "2026-12-21T10:00", "requested slot kept as a chip")
+  assert.ok(m.card, "booking card without a phone on file")
+  await confirmAndReply(hira, m.card!.proposalId)
+  const afterBook = await chatHistory(hira.id)
+  assert.match(afterBook.at(-2)!.content, /^Booked!/)
+  assert.equal(afterBook.at(-1)!.content, PHONE_ASK, "optional phone offer after a booking")
   await savePhoneAndReply(hira, "12345678")
   m = await last(hira)
   assert.equal(m.kind, "error")
@@ -101,10 +105,10 @@ async function main() {
   await savePhoneAndReply(hira, "0300-1234567")
   assert.equal((await user(hira.email)).phone, "03001234567")
   assert.equal((await user(usama.email)).phone, null, "only the session patient's phone changes")
-  assert.match((await chatHistory(hira.id)).at(-2)!.content, /^Thanks, saved 0300 1234567\.$/)
-  m = await last(hira)
-  assert.ok(m.card, "booking re-runs once the number is saved")
-  assert.match(m.content, /Monday 21 December 2026 at 10:00 is free with Dr\. Nadia Rehman/)
+  assert.match((await last(hira)).content, /^Thanks, saved 0300 1234567\./)
+  const amnaAppt = (await myAppointments(hira.id)).find((a) => a.doctorId === 3)!
+  await replyWithSchedule(hira, intent({ action: "cancel", appointmentId: amnaAppt.id }))
+  await confirmAndReply(hira, (await last(hira)).card!.proposalId)
 
   // Two cards: the older one is cancelled when a newer one is made; confirming it changes nothing
   await replyWithSchedule(hira, intent({ doctorId: 1, date: "2026-12-21", time: "10:00" }))
@@ -113,12 +117,12 @@ async function main() {
   const newCard = (await last(hira)).card!
   await confirmAndReply(hira, oldCard.proposalId)
   assert.match((await last(hira)).content, /cancelled, so nothing was changed/)
-  assert.equal((await myAppointments(hira.id)).length, 0)
+  assert.equal((await myAppointments(hira.id)).filter((a) => a.status === "BOOKED").length, 0)
   await confirmAndReply(hira, newCard.proposalId)
   assert.equal((await last(hira)).kind, "success")
   await confirmAndReply(hira, newCard.proposalId)
   assert.match((await last(hira)).content, /already confirmed/)
-  assert.equal((await myAppointments(hira.id)).length, 1, "double confirm books once")
+  assert.equal((await myAppointments(hira.id)).filter((a) => a.status === "BOOKED").length, 1, "double confirm books once")
 
   // Cancel button after confirm doesn't claim "nothing changed"
   await cancelAndReply(hira, newCard.proposalId)
@@ -136,7 +140,7 @@ async function main() {
   await confirmAndReply(hira, (await last(hira)).card!.proposalId)
   assert.equal((await myAppointments(hira.id))[0].status, "CANCELLED")
   await savePhoneAndReply(usama, "+92 321 7654321") // no pending ask → just saved, no re-run
-  assert.match((await last(usama)).content, /^Thanks, saved 0321 7654321\. Which doctor/)
+  assert.match((await last(usama)).content, /^Thanks, saved 0321 7654321\. The clinic can now reach you\.$/)
   await replyWithSchedule(usama, intent({ doctorId: 1, date: "2026-12-21", time: "10:30" }))
   assert.ok((await last(usama)).card, "freed slot can be booked")
 
