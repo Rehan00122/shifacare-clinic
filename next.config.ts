@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components / partial prefetching off: every page here is per-user (session cookie),
+  // and the stricter prerender rules would only slow the team down.
   turbopack: {
     rules: {
       "*.css": {

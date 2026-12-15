@@ -1,0 +1,123 @@
+-- Runnable copy of the schema documented in DB.md. Change both together.
+-- Idempotent (create ... if not exists). To rebuild from scratch, in Neon's SQL editor:
+--   drop schema public cascade; create schema public;   then: npm run db:setup
+
+-- ── Reference data ────────────────────────────────────────────────────────────
+
+create table if not exists doctors (
+  id          int  primary key,                       -- fixed ids 1/2/3 (seed)
+  name        text not null unique,
+  speciality  text not null
+);
+
+create table if not exists doctor_schedules (
+  doctor_id   int  not null references doctors(id) on delete cascade,
+  weekday     int  not null check (weekday between 1 and 7),   -- ISO: 1=Mon … 7=Sun
+  start_time  time not null,
+  end_time    time not null,                          -- closing; last slot = end_time - 30 min
+  primary key (doctor_id, weekday),
+  check (end_time > start_time)
+);
+
+-- ── People & auth ─────────────────────────────────────────────────────────────
+
+create table if not exists users (
+  id            serial primary key,
+  email         text not null unique check (email = lower(email)),
+  password_hash text not null,
+  name          text not null,
+  role          text not null check (role in ('patient', 'reception', 'doctor')),
+  doctor_id     int  unique references doctors(id),   -- 1:1 login for a doctor
+  unique (id, role),                                  -- target of the role-safe FKs below
+  check ((role = 'doctor') = (doctor_id is not null))
+);
+
+create table if not exists sessions (
+  token      text primary key,
+  user_id    int  not null references users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+-- ── Appointments ──────────────────────────────────────────────────────────────
+
+create table if not exists appointments (
+  id           serial primary key,
+  doctor_id    int  not null references doctors(id),
+  patient_id   int  not null,
+  patient_role text not null default 'patient' check (patient_role = 'patient'),
+  start        timestamp not null,                    -- Karachi local time
+  status       text not null default 'BOOKED' check (status in ('BOOKED', 'CANCELLED')),
+  reason       text,
+  foreign key (patient_id, patient_role) references users(id, role),
+  check (extract(minute from start) in (0, 30) and extract(second from start) = 0)
+);
+
+-- THE double-booking guard: one BOOKED row per doctor per start time.
+create unique index if not exists one_booking_per_slot
+  on appointments(doctor_id, start) where status = 'BOOKED';
+create index if not exists appointments_patient_idx on appointments(patient_id);
+
+create table if not exists change_log (
+  id             serial primary key,
+  appointment_id int  not null references appointments(id) on delete cascade,
+  action         text not null check (action in ('BOOKED', 'RESCHEDULED', 'CANCELLED')),
+  old_start      timestamp,                           -- snapshot: value before the change
+  new_start      timestamp,                           -- snapshot: value after the change
+  changed_by     int  not null references users(id),
+  changed_at     timestamptz not null default now(),
+  check (
+    (action = 'BOOKED'      and old_start is null     and new_start is not null) or
+    (action = 'RESCHEDULED' and old_start is not null and new_start is not null) or
+    (action = 'CANCELLED'   and old_start is not null and new_start is null)
+  )
+);
+create index if not exists change_log_appointment_idx on change_log(appointment_id);
+
+-- ── Chat & confirmation ───────────────────────────────────────────────────────
+
+create table if not exists proposals (
+  id             serial primary key,
+  patient_id     int  not null,
+  patient_role   text not null default 'patient' check (patient_role = 'patient'),
+  action         text not null check (action in ('book', 'reschedule', 'cancel')),
+  appointment_id int  references appointments(id) on delete cascade,  -- reschedule / cancel
+  doctor_id      int  references doctors(id),                          -- book only
+  old_start      timestamp,      -- snapshot of the appointment's start when proposed
+  new_start      timestamp,
+  status         text not null default 'PENDING' check (status in ('PENDING', 'CONFIRMED', 'CANCELLED')),
+  created_at     timestamptz not null default now(),
+  foreign key (patient_id, patient_role) references users(id, role) on delete cascade,
+  check (
+    (action = 'book'       and appointment_id is null     and doctor_id is not null
+                           and old_start is null          and new_start is not null) or
+    (action = 'reschedule' and appointment_id is not null and doctor_id is null
+                           and old_start is not null      and new_start is not null) or
+    (action = 'cancel'     and appointment_id is not null and doctor_id is null
+                           and old_start is not null      and new_start is null)
+  ),
+  check (extract(minute from new_start) in (0, 30))
+);
+-- At most one open proposal per patient: a new one replaces the old.
+create unique index if not exists one_pending_per_patient
+  on proposals(patient_id) where status = 'PENDING';
+
+create table if not exists chat_messages (
+  id           serial primary key,
+  patient_id   int  not null,
+  patient_role text not null default 'patient' check (patient_role = 'patient'),
+  sender       text not null check (sender in ('user', 'assistant')),
+  kind         text not null default 'normal' check (kind in ('normal', 'success', 'error', 'emergency')),
+  content      text not null,
+  proposal_id  int  unique references proposals(id) on delete set null,  -- the confirm card shown
+  created_at   timestamptz not null default now(),
+  foreign key (patient_id, patient_role) references users(id, role) on delete cascade,
+  check (sender = 'assistant' or proposal_id is null)
+);
+create index if not exists chat_messages_patient_idx on chat_messages(patient_id, id);
+
+create table if not exists offered_slots (
+  message_id int       not null references chat_messages(id) on delete cascade,
+  doctor_id  int       not null references doctors(id),
+  start      timestamp not null,
+  primary key (message_id, doctor_id, start)
+);
