@@ -79,6 +79,8 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 - ✅ Fixed: a patient can't hold two appointments at the same time (e.g. Dr. Nadia + Dr. Amna Thu 11:30)
 - ✅ Fixed: past date → "has already passed"; more emergency phrases (collapsed, not responding, dil ka dora, khoon beh raha)
 - ✅ AI timeout 15 s, no SDK retry → slow DeepSeek fails fast with the friendly error
+- ✅ Chat history: screen shows the last 50 messages; AI sees the last 10 (trimmed to 200 chars each)
+- ✅ Token optimization: static system prompt (cache-friendly), patient data moved to the user message, `reply` only when shown, `max_tokens` 300 → ~980 in (~770 cached) / ~50 out per call; usage logged per call + in evals
 - UI changes: team lead gives them directly (not done by Claude)
 
 ## Phase 6 — Submit (T+2:05 → 2:20) ⬜
@@ -91,6 +93,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 ---
 
 ## Log
+- Chat history capped at 50 on screen; AI prompt made cache-friendly with per-call token logging; evals still 49/49.
 - Phase 5b: AI evals 49/49, chat edge-case suite added, 5 logic bugs fixed (unsafe yes-shortcut, ambiguous appointment, patient clash, past date, slow AI).
 - Phase 5: all judge tests T1–T4 + security pass on the live link; live data reset to seed afterwards. README features/limitations written.
 - Phases 3 + 4 done: AI chat API + all screens. T1 confirmed end-to-end in the browser; reception sees the move with history; Reset dialog works.

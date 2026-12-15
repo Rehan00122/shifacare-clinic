@@ -35,9 +35,12 @@ export async function saveMessage(patientId: number, sender: "user" | "assistant
 
 const say = (p: number, content: string, o?: SaveOptions) => saveMessage(p, "assistant", content, o)
 
-/** Full history for the UI, with confirm cards and offered slots. */
+export const HISTORY_LIMIT = 50 // messages shown on screen; the AI sees fewer (recentForAI)
+
+/** Last HISTORY_LIMIT messages for the UI (oldest first), with confirm cards and offered slots. */
 export function chatHistory(patientId: number) {
   return sql<ChatMessage[]>`
+    select * from (
     select m.id, m.sender as role, m.kind, m.content, m.offer_action as "offerAction",
            case when p.id is null then null else json_build_object(
              'proposalId', p.id, 'action', p.action, 'status', p.status,
@@ -53,7 +56,9 @@ export function chatHistory(patientId: number) {
     left join appointments pa on pa.id = p.appointment_id
     left join doctors ad on ad.id = pa.doctor_id
     where m.patient_id = ${patientId}
-    order by m.id`
+    order by m.id desc
+    limit ${HISTORY_LIMIT}
+    ) recent order by id`
 }
 
 /** Last n messages as LLM chat turns (oldest first). */

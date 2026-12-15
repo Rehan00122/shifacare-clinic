@@ -268,11 +268,16 @@ Fixed reply: **"This sounds like an emergency. Please call 1122 now or go to the
 ## 9. AI (`lib/ai.ts`)
 
 - `openai` SDK → `baseURL: process.env.LLM_BASE_URL`, `model: process.env.LLM_MODEL`
-- `response_format: { type: 'json_object' }`, `temperature: 0`, `max_tokens: 300`, 20 s timeout
-- Input: system prompt + last 10 chat messages + new message
+- `response_format: { type: 'json_object' }`, `temperature: 0`, `max_tokens: 300`, 15 s timeout, 1 retry on bad JSON
+- Input (token-optimized):
+  - **system** = static for the whole clinic day (rules, calendar, doctors — no patient data) → DeepSeek prefix cache serves ~770 of ~930 tokens
+  - **user** = the patient's appointments + last 10 messages as one transcript (older messages trimmed to 200 chars) + latest message
+  - `reply` is generated only for refuse / clarify / smalltalk (fewer output tokens)
+  - Typical call: ~980 input tokens (~770 cached), ~45–60 output, ~1 s. Every call logs `[ai] in= cached= out= ms` (Vercel logs); `npm run evals` prints averages
+- Chat screen shows the last 50 messages (`HISTORY_LIMIT`); all are kept in the DB until Reset
 - On any error/timeout/invalid JSON → friendly error bubble: "The assistant is unavailable right now. Please try again in a moment." (nothing changes)
 
-### System prompt (built per request)
+### System prompt (sketch — the exact text is `systemPrompt()` in `lib/ai.ts`)
 
 ```
 You convert a clinic patient's message into JSON. You do NOT decide availability.

@@ -1,6 +1,6 @@
 // AI intent evals: real DeepSeek calls, no database. Run: npm run evals  (optional filter: npm run evals -- roman)
 // Clinic today = Tue 15 Dec 2026 → kal Wed 16, parson Thu 17, Fri 18, Sat 19, Mon 21, Tue 22, Wed 23, Thu 24.
-import { parseIntent } from "@/lib/ai"
+import { parseIntent, type AiUsage } from "@/lib/ai"
 import type { Appointment, Intent } from "@/lib/types"
 
 type Turn = { role: "user" | "assistant"; content: string }
@@ -100,6 +100,7 @@ async function main() {
   const filter = process.argv[2]?.toLowerCase()
   const cases = CASES.filter((c) => !filter || c.name.toLowerCase().includes(filter))
   const results: { c: Case; misses: string[]; got?: Intent; ms: number }[] = []
+  const usage: AiUsage[] = []
   let next = 0
   await Promise.all(
     Array.from({ length: 3 }, async () => {
@@ -107,7 +108,7 @@ async function main() {
         const c = cases[next++]
         const t = Date.now()
         try {
-          const got = await parseIntent([...(c.history ?? []), { role: "user", content: c.msg }], c.appts ?? [])
+          const got = await parseIntent([...(c.history ?? []), { role: "user", content: c.msg }], c.appts ?? [], (u) => usage.push(u))
           results.push({ c, misses: check(got, c.expect), got, ms: Date.now() - t })
         } catch (e) {
           results.push({ c, misses: [`ERROR ${(e as Error).message}`], ms: Date.now() - t })
@@ -123,6 +124,9 @@ async function main() {
   const pass = results.filter((r) => !r.misses.length).length
   const ms = results.map((r) => r.ms).sort((a, b) => a - b)
   console.log(`\n${pass}/${results.length} passed (${Math.round((100 * pass) / results.length)}%) · median ${ms[ms.length >> 1]}ms · max ${ms.at(-1)}ms`)
+  const avg = (f: (u: AiUsage) => number) => Math.round(usage.reduce((n, u) => n + f(u), 0) / usage.length)
+  const cachePct = Math.round((100 * usage.reduce((n, u) => n + u.cachedTokens, 0)) / usage.reduce((n, u) => n + u.promptTokens, 0))
+  console.log(`tokens per call: in ${avg((u) => u.promptTokens)} (cached ${cachePct}%) · out ${avg((u) => u.outputTokens)} · ${usage.length} calls`)
   process.exitCode = pass === results.length ? 0 : 1
 }
 main()
