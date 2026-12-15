@@ -384,7 +384,7 @@ Press **Reset demo data** first.
 - [ ] Video ≤ 3 min (login, reschedule + confirm, reception view, double-booking block) on Drive, "Anyone with the link – Viewer", plays in incognito.
 - [ ] Public GitHub repo, **no secrets**, `.env.example` only.
 - [ ] README: team name & members, stack, features, setup/run commands, env var names, demo logins, live link, video link, known limitations.
-- [ ] Drive folder `TeamID - TeamName` with `SUBMISSION` file (team ID, name, university, members, 3 links).
+- [ ] Drive folder `IDK` (no team ID was issued) with `SUBMISSION` file (team name, university, members, 3 links).
 - [ ] DeepSeek key has balance for ~15 judge messages (top up a few dollars to be safe).
 
 ## 15. Out of scope (deliberately skipped)

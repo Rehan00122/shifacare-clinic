@@ -2,7 +2,6 @@
 
 | | |
 |---|---|
-| Team ID | _TODO (from organizers)_ |
 | Team name | IDK — *Innovate. Deploy. Konquer.* |
 | Project | ShifaCare — AI Clinic Booking Assistant |
 | Members | Rehan Kashif (PUCIT) — Team Lead · Huda Kashif (COMSATS Lahore) · Amna Afzal (COMSATS Lahore) |

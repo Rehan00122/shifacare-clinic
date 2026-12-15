@@ -7,7 +7,6 @@ Patients book, reschedule or cancel appointments by chatting in plain English or
 - **Repository:** https://github.com/Rehan00122/shifacare-clinic
 
 ## Team IDK — *Innovate. Deploy. Konquer.*
-Team ID: _TODO (from organizers)_
 
 | Member | University | Role |
 |---|---|---|
