@@ -68,6 +68,7 @@ Other scripts: `npm run selftest` (clinic date/rule checks), `npm run test:booki
 - `DB.md` — normalized schema, relations, query cookbook
 - `DESIGN_SYSTEM.md` — design rules and screen specs (theme: Midnight Teal, tokens in `app/globals.css`)
 - `docs/ShifaCare-manual-tests.pdf` — 48-step manual test script
+- `docs/ShifaCare-demo-questions.pdf` — demo questions by user + how the bot works (source: `docs/demo-questions.py`)
 - `PROGRESS.md` — live build status
 
 ## Known limitations
