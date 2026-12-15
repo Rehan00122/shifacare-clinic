@@ -69,13 +69,14 @@ Other scripts: `npm run selftest` (clinic date/rule checks), `npm run test:booki
 - `DESIGN_SYSTEM.md` — design rules and screen specs (theme: Midnight Teal, tokens in `app/globals.css`)
 - `docs/ShifaCare-manual-tests.pdf` — 48-step manual test script
 - `docs/ShifaCare-demo-questions.pdf` — demo questions by user + how the bot works (source: `docs/demo-questions.py`)
+- `docs/ShifaCare-eval-prep.pdf` — evaluation prep: pitch, features, architecture, DB, AI, safety, tests, demo script, examiner Q&A (source: `docs/eval-prep.py`)
 - `PROGRESS.md` — live build status
 
 ## Known limitations
 - The clinic date is fixed (`CLINIC_TODAY`) for the demo. Times are Karachi local and there is no time-zone switching.
-- Only 3 doctors with fixed weekly hours. There are no holidays, leave, or variable slot lengths.
+- Only 3 doctors. Each doctor sets one set of hours for their chosen weekdays; there are no holidays, leave, or variable slot lengths.
 - No signup or password reset; only the demo accounts (as required).
-- Reception and doctors can view but not edit appointments. Changes happen through the patient chat.
+- Reception and doctors can view but not edit appointments (doctors edit only their own hours). Changes happen through the patient chat.
 - The assistant handles one request per message. If it can't tell which appointment or time is meant, it asks.
 - It depends on the DeepSeek API. If that is down, the chat shows an error and nothing changes.
 - Reception updates by polling every 10 s, not live push.

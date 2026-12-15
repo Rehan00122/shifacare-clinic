@@ -227,7 +227,7 @@ create table if not exists offered_slots (
 | Doctor login ⇔ doctor link | ✅ check + unique `doctor_id` | — |
 | Emails lowercase | ✅ check | ✅ lowercase on login |
 
-**Schedule source of truth.** `DOCTORS` in `lib/clinic.ts` is canonical (pure, unit-tested); `seed()` writes it into `doctors` + `doctor_schedules`, and every reset re-syncs. To change hours: edit `lib/clinic.ts`, run `npm run db:setup`.
+**Schedule source of truth.** `doctor_schedules`. Doctors edit their own rows from the doctor screen (`/api/doctor/hours`); `loadHours()` copies them into `DOCTORS` at the start of every API request, so the pure rules in `lib/clinic.ts` use them. `DEFAULT_HOURS` (the PROJECT.md §3 hours) are written back by `seed()` on every Reset.
 
 ## 6. Time rule
 
