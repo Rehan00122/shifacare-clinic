@@ -2,7 +2,7 @@
 
 Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lands; update **Now** at the top.
 
-**Now:** Phase 6 — submission (team info, demo video, make repo public). All build + judge tests ✅.
+**Now:** UI enhancements (team lead's list). Submission (video, team ID, public repo) at the end.
 
 **Links:** live https://shifacare-clinic-nine.vercel.app · repo https://github.com/Rehan00122/shifacare-clinic (private until submission) · Vercel project `rehankashif68-7665s-projects/shifacare-clinic` (pushes to `main` auto-deploy)
 **Legend:** ✅ done · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -70,8 +70,19 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 - ✅ AI failure shows a clear red error (seen during testing, nothing changed)
 - ⬜ **Team:** open the live link in incognito + on a phone on mobile data, try every login
 
+## Phase 5b — Evals, edge cases, non-UI enhancements ✅
+- ✅ `npm run evals` — 49 AI intent cases (English, Roman Urdu, relative dates, am/pm, follow-ups after offered slots, multi-appointment, emergency, refusal/injection, small talk): **49/49 pass**, ~1 s per call
+- ✅ `npm run test:chat` — chat-flow edge cases on a throwaway DB: yes/no/emergency detectors, patient clash, same-time reschedule, past date, closed day, missing doctor/date, forged/other-patient chips, stale card, double confirm, cancel-after-confirm, privacy of "booked", cancel frees slot, foreign appointment id ignored
+- ✅ Fixed: "okay what about Monday instead" no longer auto-confirms a pending card (whole message must be a plain yes/no)
+- ✅ Fixed: "cancel my appointment" no longer just dismisses a pending card
+- ✅ Fixed: AI no longer guesses which appointment when a patient has several → asks
+- ✅ Fixed: a patient can't hold two appointments at the same time (e.g. Dr. Nadia + Dr. Amna Thu 11:30)
+- ✅ Fixed: past date → "has already passed"; more emergency phrases (collapsed, not responding, dil ka dora, khoon beh raha)
+- ✅ AI timeout 15 s, no SDK retry → slow DeepSeek fails fast with the friendly error
+- UI changes: team lead gives them directly (not done by Claude)
+
 ## Phase 6 — Submit (T+2:05 → 2:20) ⬜
-- 🟡 README: features, setup, logins, limitations ✅ — **team names + video link still TODO**
+- 🟡 README: features, setup, logins, limitations, team (IDK — "Intelligence, Deployed. Kinda." — Rehan Kashif lead, Huda Kashif, Amna Afzal) ✅ — **team ID + video link still TODO** (done at the end)
 - ⬜ Demo video ≤ 3 min on Drive, "Anyone with link", plays in incognito
 - ⬜ Repo switched to **public** (`gh repo edit Rehan00122/shifacare-clinic --visibility public --accept-visibility-change-consequences`), no secrets
 - ⬜ `TeamID - TeamName` folder + SUBMISSION file in organizers' Drive
@@ -80,6 +91,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 ---
 
 ## Log
+- Phase 5b: AI evals 49/49, chat edge-case suite added, 5 logic bugs fixed (unsafe yes-shortcut, ambiguous appointment, patient clash, past date, slow AI).
 - Phase 5: all judge tests T1–T4 + security pass on the live link; live data reset to seed afterwards. README features/limitations written.
 - Phases 3 + 4 done: AI chat API + all screens. T1 confirmed end-to-end in the browser; reception sees the move with history; Reset dialog works.
 - Phase 2 done: auth, slot rules, booking engine, reception/patient APIs. Tested with selftest, booking e2e on Postgres, and HTTP checks on dev server (Neon reset afterwards).

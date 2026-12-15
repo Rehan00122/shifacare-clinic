@@ -1,6 +1,6 @@
 // Chat storage + turning an Intent into a DB-checked reply. Queries follow DB.md §7.
 import {
-  addDays, ALTERNATIVE_HORIZON_DAYS, checkRules, doctorById, DOCTORS, formatFull, formatShort, freeTimesOn, rankAlternatives,
+  addDays, ALTERNATIVE_HORIZON_DAYS, CLINIC_TODAY, checkRules, doctorById, DOCTORS, formatFull, formatShort, freeTimesOn, rankAlternatives,
   workDaysText,
 } from "@/lib/clinic"
 import {
@@ -65,14 +65,16 @@ export async function recentForAI(patientId: number, n = 10) {
 
 // ── Quick detectors (no AI call) ──────────────────────────────────────────────
 
-const YES = /^(yes|yeah|yep|yup|ok|okay|sure|confirm|confirmed|haan|han|ji|jee|g|theek|thik|done|go ahead|please do|book it|do it)\b/i
-const NO = /^(no|nope|nah|nahi|nahin|na|cancel|don'?t|leave it|rehne do|rehnay do|mat|not now)\b/i
-// Only short replies without a day/time count as a plain yes/no ("yes but 11:30" goes to the AI).
-export const isYes = (t: string) => t.length <= 30 && !/\d/.test(t) && YES.test(t.trim())
-export const isNo = (t: string) => t.length <= 30 && !/\d/.test(t) && NO.test(t.trim())
+// The WHOLE message must be a plain yes/no (plus filler like "please", "ji", "kar do"). Anything more —
+// "okay what about Monday instead", "cancel my appointment" — goes to the AI, never auto-confirms.
+const FILLER = String.raw`(?:\s+(?:please|pls|thanks|thank you|ji|jee|g|haan|han|sure|kar do|kardo|kar dein|kardein|karo|it|that|bilkul|theek hai|thik hai|sahi hai|go ahead|confirm|confirmed))*`
+const YES = new RegExp(String.raw`^(?:yes|yeah|yep|yup|ok|okay|k|sure|confirm|confirmed|haan|han|ji|jee|ji haan|g|theek hai|thik hai|theek|thik|done|go ahead|please do|book it|do it|perfect|great|sahi hai|bilkul)${FILLER}[\s.!👍]*$`, "i")
+const NO = new RegExp(String.raw`^(?:no|nope|nah|nahi|nahin|na|cancel|cancel it|don'?t|leave it|rehne do|rehnay do|mat karo|not now|no thanks|nahi chahiye)${FILLER}[\s.!]*$`, "i")
+export const isYes = (t: string) => YES.test(t.trim())
+export const isNo = (t: string) => NO.test(t.trim())
 
 const EMERGENCY =
-  /chest pain|can'?t breathe|cannot breathe|can not breathe|difficulty breathing|trouble breathing|not breathing|unconscious|fainted|heavy bleeding|bleeding heavily|heart attack|stroke|seizure|seene (mein|me|main) dard|saans (nahi|nahin|nai|lene)|behosh/i
+  /chest pain|can'?t breathe|cannot breathe|can not breathe|difficulty breathing|trouble breathing|not breathing|unconscious|fainted|heavy bleeding|bleeding heavily|heart attack|stroke|seizure|seene (mein|me|main) dard|saans (nahi|nahin|nai|lene)|behosh|dil ka dora|khoon (beh|bahut)|not responding|collapsed/i
 export const isEmergency = (t: string) => EMERGENCY.test(t)
 
 export const EMERGENCY_REPLY =
@@ -153,6 +155,8 @@ export async function replyWithSchedule(user: SessionUser, intent: Intent) {
     const offer: Offer = { action: "reschedule", appointmentId: appt.id }
     const check = await validateSlot(appt.doctorId, date, time)
     if (!check.ok) return offerAlternatives(p, check.reason, check.alternatives, offer, check.code === "taken")
+    const clash = ownClash(appts, newStart, appt.id)
+    if (clash) return say(p, clash, { kind: "error" })
     const proposalId = await createProposal({ patientId: p, action: "reschedule", appointmentId: appt.id, oldStart: appt.start, newStart })
     return say(
       p,
@@ -169,6 +173,7 @@ export async function replyWithSchedule(user: SessionUser, intent: Intent) {
   }
   const offer: Offer = { action: "book", appointmentId: null }
 
+  if (intent.date < CLINIC_TODAY) return say(p, `${formatFull(intent.date)} has already passed. Which upcoming day would you like?`)
   if (!intent.time) {  // "is she free Thursday?" lists times; with a time it checks that slot like a booking (still needs Confirm)
     const rules = checkRules(doctor.id, intent.date, doctor.start)
     const booked = await bookedSet(doctor.id, intent.date, addDays(intent.date, ALTERNATIVE_HORIZON_DAYS + 1))
@@ -186,8 +191,16 @@ export async function replyWithSchedule(user: SessionUser, intent: Intent) {
   const check = await validateSlot(doctor.id, intent.date, intent.time)
   if (!check.ok) return offerAlternatives(p, check.reason, check.alternatives, offer, check.code === "taken")
   const newStart = `${intent.date}T${intent.time}`
+  const clash = ownClash(appts, newStart, null)
+  if (clash) return say(p, clash, { kind: "error" })
   const proposalId = await createProposal({ patientId: p, action: "book", doctorId: doctor.id, newStart })
   return say(p, `${formatFull(newStart)} is free with ${doctor.name}. Book this appointment?`, { proposalId })
+}
+
+/** A patient can't be in two places at once (e.g. Dr. Nadia and Dr. Amna both at Thu 11:00). */
+function ownClash(appts: Appointment[], start: string, ignoreId: number | null) {
+  const a = appts.find((x) => x.status === "BOOKED" && x.start === start && x.id !== ignoreId)
+  return a ? `You already have an appointment with ${a.doctorName} on ${formatFull(start)}. Please pick a different time.` : null
 }
 
 function offerAlternatives(p: number, reason: string, slots: Slot[], offer: Offer, isError: boolean) {

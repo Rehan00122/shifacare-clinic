@@ -6,8 +6,14 @@ Patients book, reschedule or cancel appointments by chatting in plain English or
 - **Demo video:** _TODO (Google Drive, "Anyone with the link")_
 - **Repository:** https://github.com/Rehan00122/shifacare-clinic
 
-## Team
-_TODO: team name, team ID, university, members_
+## Team IDK — *Intelligence, Deployed. Kinda.*
+Team ID: _TODO (from organizers)_
+
+| Member | University | Role |
+|---|---|---|
+| Rehan Kashif | PUCIT | Team lead |
+| Huda Kashif | COMSATS Lahore | Member |
+| Amna Afzal | COMSATS Lahore | Member |
 
 ## Demo logins (password for all: `Demo123!`)
 
@@ -50,7 +56,7 @@ npm run db:setup             # create tables + seed data
 npm run dev                  # http://localhost:3000
 ```
 
-Other scripts: `npm run selftest` (clinic date/rule checks), `npm run test:booking` (booking end-to-end — **resets the database it points at**), `npm run build`, `npm run lint`.
+Other scripts: `npm run selftest` (clinic date/rule checks), `npm run test:booking` and `npm run test:chat` (end-to-end — **reset the database they point at**), `npm run evals` (49 AI intent cases, real DeepSeek), `npm run build`, `npm run lint`.
 
 ### Environment variables
 `DATABASE_URL`, `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `CLINIC_TODAY` — placeholders in `.env.example`. Never commit real values.

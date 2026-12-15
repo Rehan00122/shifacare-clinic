@@ -9,7 +9,9 @@
     "lint": "eslint",
     "db:setup": "tsx --env-file=.env.local scripts/setup.ts",
     "selftest": "tsx scripts/selftest.ts",
-    "test:booking": "tsx scripts/booking-test.ts"
+    "test:booking": "tsx scripts/booking-test.ts",
+    "evals": "tsx --env-file=.env.local scripts/evals.ts",
+    "test:chat": "tsx scripts/chat-test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

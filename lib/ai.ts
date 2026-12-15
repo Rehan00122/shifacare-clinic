@@ -9,7 +9,7 @@ const DAY_NAMES = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "
 let client: OpenAI | null = null
 function llm() {
   if (!process.env.LLM_API_KEY) throw new Error("LLM_API_KEY is not set")
-  client ??= new OpenAI({ apiKey: process.env.LLM_API_KEY, baseURL: process.env.LLM_BASE_URL, timeout: 20_000, maxRetries: 1 })
+  client ??= new OpenAI({ apiKey: process.env.LLM_API_KEY, baseURL: process.env.LLM_BASE_URL, timeout: 15_000, maxRetries: 0 }) // worst case ~30 s with the JSON retry below, then a friendly error
   return client
 }
 
@@ -56,8 +56,8 @@ ${mine}
 
 Actions:
 - "book": new appointment. Set doctorId, date, time (whatever is known; null if not said).
-- "reschedule": move an existing appointment. appointmentId from the list above (if they have only one, use it). Set the NEW date and/or time. "same time" = keep the current time (time=null is fine).
-- "cancel": cancel an existing appointment (appointmentId).
+- "reschedule": move an existing appointment. appointmentId from the list above: if they have only one, use it; if they have several and the message does not name the doctor, speciality or date, set appointmentId null (the system will ask which). Set the NEW date and/or time. "same time" = keep the current time (time=null is fine).
+- "cancel": cancel an existing appointment (appointmentId; same rule — null if it is unclear which one).
 - "list": they want to see their appointments.
 - "availability": they ask which times are free (doctorId, date).
 - "emergency": urgent symptoms (chest pain, can't breathe, heavy bleeding, fainting, stroke signs...).

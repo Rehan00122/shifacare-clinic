@@ -16,6 +16,8 @@ npm run dev        # local dev (needs .env.local — copy .env.example)
 npm run db:setup   # create tables + seed (idempotent), reads .env.local
 npm run selftest   # assert-based checks for lib/clinic.ts
 npm run test:booking  # e2e checks for lib/booking.ts — ⚠ RESETS the DB in DATABASE_URL
+npm run evals      # 49 AI intent cases against real DeepSeek — rerun after any prompt change
+npm run test:chat  # chat edge cases — ⚠ RESETS the DB in DATABASE_URL (use a local DB)
 npm run build      # must pass before pushing (Vercel deploys main)
 ```
 

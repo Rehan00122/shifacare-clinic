@@ -1,0 +1,129 @@
+// Edge-case checks for lib/chat.ts (no AI calls — intents are given directly).
+// ⚠ Resets the database to seed data. Run against a throwaway DB: DATABASE_URL=... npm run test:chat
+import assert from "node:assert/strict"
+import { myAppointments } from "@/lib/booking"
+import {
+  cancelAndReply, chatHistory, confirmAndReply, isEmergency, isNo, isYes, pickOfferedSlot, replyWithSchedule,
+} from "@/lib/chat"
+import { sql } from "@/lib/db"
+import { seed } from "@/lib/seed"
+import type { Intent, SessionUser } from "@/lib/types"
+
+// ── Pure detectors
+for (const t of ["yes", "Yes!", "ok", "okay please", "haan", "haan ji", "ji", "theek hai", "confirm", "yes please confirm", "han kar do", "👍", "sure thanks"]) {
+  if (t === "👍") continue // emoji alone isn't a word; goes to the AI
+  assert.ok(isYes(t), `yes: ${t}`)
+}
+for (const t of ["okay what about Monday instead", "yes but at 11:30", "ok move it to friday", "g mujhe dentist chahiye", "good morning", "yesterday", "okay so cancel it"]) {
+  assert.ok(!isYes(t), `not yes: ${t}`)
+}
+for (const t of ["no", "No.", "nahi", "rehne do", "cancel", "cancel it", "no thanks", "nahi chahiye"]) assert.ok(isNo(t), `no: ${t}`)
+for (const t of ["cancel my appointment", "no I want Monday", "nadia ke paas", "not now, maybe Friday 11", "na Monday kar do"]) {
+  assert.ok(!isNo(t), `not no: ${t}`)
+}
+for (const t of ["I have chest pain", "can't breathe", "seene mein dard hai", "abbu behosh ho gaye", "my father collapsed"]) assert.ok(isEmergency(t), `emergency: ${t}`)
+for (const t of ["book a checkup", "my chest x-ray report", "breathing exercises appointment"]) assert.ok(!isEmergency(t), `not emergency: ${t}`)
+
+// ── Chat flow against the DB
+const intent = (i: Partial<Intent>): Intent => ({ action: "book", appointmentId: null, doctorId: null, date: null, time: null, reply: null, ...i })
+const last = async (u: SessionUser) => (await chatHistory(u.id)).at(-1)!
+
+async function user(email: string): Promise<SessionUser> {
+  const [u] = await sql<SessionUser[]>`select id, email, name, role, doctor_id as "doctorId" from users where email = ${email}`
+  return u
+}
+
+async function main() {
+  await seed()
+  const [bilal, hira, usama] = await Promise.all(["bilal", "hira", "usama"].map((n) => user(`${n}@shifacare.example`)))
+  const [bAppt] = await myAppointments(bilal.id) // Nadia Thu 17 Dec 11:00
+
+  // Patient can't be in two places at once: Amna also works Thu 11:00
+  await replyWithSchedule(bilal, intent({ doctorId: 3, date: "2026-12-17", time: "11:00" }))
+  // (Rabia holds Amna Thu 11:00 in the seed, so try 11:30 for Bilal with Nadia first, then Amna 11:30)
+  await replyWithSchedule(bilal, intent({ action: "reschedule", appointmentId: bAppt.id, date: "2026-12-17", time: "11:30" }))
+  const moveCard = (await last(bilal)).card!
+  assert.ok((await confirmAndReply(bilal, moveCard.proposalId), (await last(bilal)).kind === "success"))
+  await replyWithSchedule(bilal, intent({ doctorId: 3, date: "2026-12-17", time: "11:30" }))
+  let m = await last(bilal)
+  assert.match(m.content, /already have an appointment with Dr\. Nadia Rehman on Thursday 17 December 2026 at 11:30/)
+  assert.equal(m.card, null, "no proposal for a clash")
+
+  // Reschedule to the same time it already is
+  await replyWithSchedule(bilal, intent({ action: "reschedule", appointmentId: bAppt.id, date: "2026-12-17", time: "11:30" }))
+  assert.match((await last(bilal)).content, /already on Thursday 17 December 2026 at 11:30/)
+
+  // Availability on a past date / closed day
+  await replyWithSchedule(bilal, intent({ action: "availability", doctorId: 1, date: "2026-12-10" }))
+  assert.match((await last(bilal)).content, /already passed/)
+  await replyWithSchedule(bilal, intent({ action: "availability", doctorId: 1, date: "2026-12-19" }))
+  m = await last(bilal)
+  assert.match(m.content, /closed on Saturday 19 December 2026/)
+  assert.equal(m.offerAction, "book")
+  assert.ok(m.alternatives!.length > 0)
+
+  // Missing doctor / date → ask, no proposal
+  await replyWithSchedule(hira, intent({ date: "2026-12-18", time: "11:00" }))
+  assert.match((await last(hira)).content, /Which doctor/)
+  await replyWithSchedule(hira, intent({ doctorId: 2 }))
+  assert.match((await last(hira)).content, /Which day would you like to see Dr\. Kashif Mir\?/)
+
+  // Reschedule / cancel with no appointments
+  await replyWithSchedule(hira, intent({ action: "cancel" }))
+  assert.match((await last(hira)).content, /don't have any booked appointments/)
+
+  // Chips: a slot offered to Bilal can't be used by Hira; a slot never offered is rejected
+  const offered = await last(bilal) // Saturday alternatives above
+  await assert.rejects(pickOfferedSlot(hira, offered.id, offered.alternatives![0].start), /no longer available/)
+  await assert.rejects(pickOfferedSlot(bilal, offered.id, "2026-12-21T12:30"), /no longer available/)
+  const picked = await pickOfferedSlot(bilal, offered.id, offered.alternatives![0].start)
+  assert.equal(picked.action, "book")
+  assert.equal(picked.doctorId, 1)
+
+  // Two cards: the older one is cancelled when a newer one is made; confirming it changes nothing
+  await replyWithSchedule(hira, intent({ doctorId: 1, date: "2026-12-21", time: "10:00" }))
+  const oldCard = (await last(hira)).card!
+  await replyWithSchedule(hira, intent({ doctorId: 1, date: "2026-12-21", time: "10:30" }))
+  const newCard = (await last(hira)).card!
+  await confirmAndReply(hira, oldCard.proposalId)
+  assert.match((await last(hira)).content, /cancelled, so nothing was changed/)
+  assert.equal((await myAppointments(hira.id)).length, 0)
+  await confirmAndReply(hira, newCard.proposalId)
+  assert.equal((await last(hira)).kind, "success")
+  await confirmAndReply(hira, newCard.proposalId)
+  assert.match((await last(hira)).content, /already confirmed/)
+  assert.equal((await myAppointments(hira.id)).length, 1, "double confirm books once")
+
+  // Cancel button after confirm doesn't claim "nothing changed"
+  await cancelAndReply(hira, newCard.proposalId)
+  assert.match((await last(hira)).content, /no longer open/)
+
+  // Another patient's slot is "booked" without saying by whom
+  await replyWithSchedule(usama, intent({ doctorId: 1, date: "2026-12-21", time: "10:30" }))
+  m = await last(usama)
+  assert.equal(m.kind, "error")
+  assert.doesNotMatch(m.content, /Hira|Siddiqui/)
+
+  // Cancel flow frees the slot
+  const [hAppt] = await myAppointments(hira.id)
+  await replyWithSchedule(hira, intent({ action: "cancel", appointmentId: hAppt.id }))
+  await confirmAndReply(hira, (await last(hira)).card!.proposalId)
+  assert.equal((await myAppointments(hira.id))[0].status, "CANCELLED")
+  await replyWithSchedule(usama, intent({ doctorId: 1, date: "2026-12-21", time: "10:30" }))
+  assert.ok((await last(usama)).card, "freed slot can be booked")
+
+  // Someone else's appointment id is ignored (falls back to the patient's own single appointment)
+  await replyWithSchedule(usama, intent({ action: "cancel", appointmentId: bAppt.id }))
+  m = await last(usama)
+  assert.match(m.content, /Dr\. Kashif Mir/, "uses Usama's own appointment, not Bilal's")
+
+  await seed()
+  console.log("chat test: all passed")
+  await sql.end()
+}
+
+main().catch(async (e) => {
+  console.error(e)
+  await sql.end()
+  process.exit(1)
+})
