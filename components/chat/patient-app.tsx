@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { ArchiveIcon, BotIcon, CalendarDaysIcon, MessagesSquareIcon, SendHorizontalIcon, SquarePenIcon } from "lucide-react"
+import { BotIcon, CalendarDaysIcon, MessagesSquareIcon, SendHorizontalIcon, SquarePenIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { AppointmentList } from "@/components/appointments/appointment-list"
@@ -31,7 +31,6 @@ export function PatientApp({
 }) {
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [chats, setChats] = useState<ConversationSummary[] | null>(null)
-  const [viewing, setViewing] = useState<number | null>(initialChat) // a saved (read-only) chat, or null = current
   const [appointments, setAppointments] = useState<Appointment[] | null>(null)
   const [highlight, setHighlight] = useState<Set<number>>(new Set())
   const [pendingUser, setPendingUser] = useState<string | null>(null) // optimistic user bubble
@@ -42,9 +41,9 @@ export function PatientApp({
   const inputRef = useRef<HTMLInputElement>(null)
   const busy = loading !== null
 
-  const refresh = useCallback(async (chat: number | null = null) => {
+  const refresh = useCallback(async () => {
     const [h, a, c] = await Promise.all([
-      api<ChatMessage[]>(chat ? `/api/chat/history?conversation=${chat}` : "/api/chat/history"),
+      api<ChatMessage[]>("/api/chat/history"),
       api<Appointment[]>("/api/me/appointments"),
       api<ConversationSummary[]>("/api/chat/conversations"),
     ])
@@ -65,12 +64,12 @@ export function PatientApp({
   }, [])
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; state is set after await
-    refresh(initialChat).catch((e: Error) => setError(e.message))
-    if (initialInput) {
-      inputRef.current?.focus()
-      window.history.replaceState(null, "", "/patient/chat") // prefill once; a reload shouldn't refill it
-    }
+    // ?c=ID (from the dashboard) continues that chat first; state is only set after the awaits.
+    ;(initialChat ? api("/api/chat/open", { conversationId: initialChat }) : Promise.resolve())
+      .then(refresh)
+      .catch((e: Error) => setError(e.message))
+    if (initialInput) inputRef.current?.focus()
+    if (initialInput || initialChat) window.history.replaceState(null, "", "/patient/chat") // a reload shouldn't redo it
   }, [refresh, initialChat, initialInput])
 
   useEffect(() => {
@@ -78,7 +77,7 @@ export function PatientApp({
   }, [messages, loading, pendingUser])
 
   /** Runs one server action with a loading bubble, then reloads chat + appointments. Errors never blank the screen. */
-  async function run(loadingText: string, work: () => Promise<void>, userText?: string, chat: number | null = viewing) {
+  async function run(loadingText: string, work: () => Promise<void>, userText?: string) {
     setError(null)
     setPendingUser(userText ?? null)
     setLoading(loadingText)
@@ -88,7 +87,7 @@ export function PatientApp({
       setError((e as Error).message)
     }
     try {
-      await refresh(chat)
+      await refresh()
     } catch (e) {
       setError((e as Error).message)
     }
@@ -123,30 +122,15 @@ export function PatientApp({
   const pick = (messageId: number, slot: Slot) =>
     run("Checking that time…", () => api("/api/chat/pick", { messageId, start: slot.start }).then(() => {}))
 
-  /** Switch between the current chat (null) and a saved one; the URL follows so refresh keeps the view. */
-  function open(chat: number | null) {
-    setViewing(chat)
-    setMessages(null)
-    setError(null)
-    window.history.replaceState(null, "", chat ? `/patient/chat?c=${chat}` : "/patient/chat")
-    refresh(chat).catch((e: Error) => setError(e.message))
-  }
+  /** Continue a saved chat; it becomes the current one. */
+  const openChat = (conversationId: number) =>
+    run("Opening chat…", () => api("/api/chat/open", { conversationId }).then(() => {}))
 
-  function newChat() {
-    setViewing(null)
-    window.history.replaceState(null, "", "/patient/chat")
-    run(
-      "Starting a new chat…",
-      () => api("/api/chat/new", {}).then(() => void toast.success("New chat started. Your old chat is saved.")),
-      undefined,
-      null,
-    )
-  }
+  const newChat = () =>
+    run("Starting a new chat…", () => api("/api/chat/new", {}).then(() => void toast.success("New chat started. Your old chat is saved.")))
 
   const lastId = messages?.at(-1)?.id
   const current = chats?.find((c) => c.current)
-  const readOnly = viewing !== null && viewing !== current?.id
-  const viewed = chats?.find((c) => c.id === viewing)
 
   return (
     <PageContainer className="gap-4 lg:h-dvh lg:overflow-hidden">
@@ -164,20 +148,13 @@ export function PatientApp({
             </span>
             AI online
           </span>
-          <Button size="sm" variant="outline" onClick={newChat} disabled={busy || (!readOnly && current?.messages === 0)}>
+          <Button size="sm" variant="outline" onClick={newChat} disabled={busy || current?.messages === 0}>
             <SquarePenIcon data-icon="inline-start" aria-hidden /> New chat
           </Button>
           </div>
         }
         className="flex h-[calc(100dvh-9.5rem)] min-h-0 flex-col md:h-[calc(100dvh-3rem)] lg:h-auto"
         footer={
-          readOnly ? (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <ArchiveIcon className="size-4" aria-hidden />
-              <span className="flex-1">Saved chat{viewed ? ` from ${viewed.startedAt}` : ""} — read only.</span>
-              <Button size="sm" onClick={() => open(null)}>Back to current chat</Button>
-            </div>
-          ) : (
           <form
             className="flex gap-2"
             onSubmit={(e) => {
@@ -199,12 +176,11 @@ export function PatientApp({
               <SendHorizontalIcon aria-hidden />
             </Button>
           </form>
-          )
         }
       >
         <div ref={scroller} className="chat-surface flex h-full flex-col gap-3 overflow-y-auto p-4" aria-live="polite">
           {!messages && !error && <LoadingBubble text="Loading your chat…" />}
-          {messages?.length === 0 && !pendingUser && !readOnly && (
+          {messages?.length === 0 && !pendingUser && (
             <div className="flex flex-col gap-3">
               <div className="flex items-start gap-2">
                 <BotAvatar />
@@ -236,7 +212,7 @@ export function PatientApp({
               <AssistantMessage
                 key={m.id}
                 message={m}
-                isLatest={!readOnly && m.id === lastId}
+                isLatest={m.id === lastId}
                 busy={busy}
                 onConfirm={confirm}
                 onCancel={cancel}
@@ -251,25 +227,24 @@ export function PatientApp({
       </SectionCard>
 
       <div className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto">
-        <SectionCard title="Chats" subtitle="Saved automatically" icon={MessagesSquareIcon}>
+        <SectionCard title="Chats" subtitle="Saved — tap one to continue it" icon={MessagesSquareIcon}>
           <ul className="flex max-h-56 flex-col overflow-y-auto p-2">
             {!chats && <li className="p-2 text-sm text-muted-foreground">Loading…</li>}
             {chats?.filter((c) => c.current || c.messages > 0).map((c) => {
-              const active = c.current ? !readOnly : c.id === viewing
               return (
                 <li key={c.id}>
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => open(c.current ? null : c.id)}
-                    aria-current={active ? "true" : undefined}
+                    onClick={() => !c.current && openChat(c.id)}
+                    aria-current={c.current ? "true" : undefined}
                     className={cn(
                       "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-muted disabled:opacity-60",
-                      active && "bg-primary-subtle font-medium text-primary hover:bg-primary-subtle",
+                      c.current && "bg-primary-subtle font-medium text-primary hover:bg-primary-subtle",
                     )}
                   >
                     <span className="min-w-0 flex-1 truncate">{c.current && c.messages === 0 ? "New chat" : c.title}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{c.current ? "Current" : c.startedAt}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{c.current ? "Open" : c.startedAt}</span>
                   </button>
                 </li>
               )

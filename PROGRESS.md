@@ -95,7 +95,7 @@ Live status of the build. Plan and details: `PROJECT.md`. Tick boxes as work lan
 ## Phase 5d — Sidebar + chats ✅
 - ✅ Sidebar app shell (profile + logout at the bottom; top bar + bottom tabs on phones) for patient, reception, doctor
 - ✅ Patient pages: **Dashboard** (next visit, upcoming, quick asks, recent chats) · **Appointments** (details + history, reschedule/cancel via assistant) · **Assistant** (chat)
-- ✅ **New chat** + saved chats (`conversations` table, migration on existing data); old chats read-only; new chat closes any open card; AI context per chat, appointments always fresh
+- ✅ **New chat** + saved chats (`conversations` table, migration on existing data); tap any saved chat to **continue it** (current = most recently opened); switching chats closes any open card; AI context per chat, appointments always fresh
 - ✅ test:chat covers conversations (empty reuse, clean AI context, closed card, dead old chips, other patient's chat id)
 
 ## Phase 6 — Submit (T+2:05 → 2:20) ⬜

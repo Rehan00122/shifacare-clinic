@@ -66,7 +66,7 @@ export default async function PatientDashboard() {
             </div>
           </SectionCard>
 
-          <SectionCard title="Recent chats" subtitle="Saved — open any to read it again" icon={MessagesSquareIcon}>
+          <SectionCard title="Recent chats" subtitle="Saved — open any to continue it" icon={MessagesSquareIcon}>
             {savedChats.length ? (
               <ul className="flex flex-col p-2">
                 {savedChats.slice(0, 5).map((c) => (
@@ -76,7 +76,7 @@ export default async function PatientDashboard() {
                       className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-muted"
                     >
                       <span className="min-w-0 flex-1 truncate">{c.title}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground">{c.current ? "Current" : c.startedAt}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{c.current ? "Open" : c.startedAt}</span>
                     </Link>
                   </li>
                 ))}

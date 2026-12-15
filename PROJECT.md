@@ -258,7 +258,7 @@ User clicks Confirm   ─► POST /api/chat/confirm {proposalId}
 User clicks Cancel    ─► POST /api/chat/cancel → "Okay, nothing was changed."
 ```
 
-**Chats (conversations).** Each patient has many chats; the newest is the current one. `POST /api/chat/new` starts a fresh chat (reuses an empty one) and cancels any open proposal so an old card can't be confirmed later. `GET /api/chat/conversations` lists them (title = first user message); `GET /api/chat/history?conversation=ID` shows a saved one (patient-filtered). The AI only sees the current chat's last 10 messages, but always gets the patient's appointments fresh from the DB — so a new chat never forgets who they are or what is booked, and the DB index still blocks double booking.
+**Chats (conversations).** Each patient has many chats; the current one is the most recently opened. `POST /api/chat/new` starts a fresh chat (reuses an empty one); `POST /api/chat/open {conversationId}` continues a saved one. Both cancel any open proposal, so a card can only be confirmed in the chat that is open. `GET /api/chat/conversations` lists them (title = first user message). The AI only sees the current chat's last 10 messages, but always gets the patient's appointments fresh from the DB — so a new chat never forgets who they are or what is booked, and the DB index still blocks double booking.
 
 `/api/chat/check` trusts nothing from the client: it re-checks ownership and validity, so a tampered intent can't book for someone else.
 

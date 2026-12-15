@@ -152,12 +152,13 @@ create table if not exists proposals (
 create unique index if not exists one_pending_per_patient
   on proposals(patient_id) where status = 'PENDING';
 
--- One row per chat thread. The patient's current chat is their newest conversation (max id).
+-- One row per chat thread. Any chat can be continued; the current one is the most recently opened.
 create table if not exists conversations (
   id           serial primary key,
   patient_id   int  not null,
   patient_role text not null default 'patient' check (patient_role = 'patient'),
   created_at   timestamptz not null default now(),
+  opened_at    timestamptz not null default now(),  -- current chat = most recently opened
   foreign key (patient_id, patient_role) references users(id, role) on delete cascade,
   unique (id, patient_id)
 );
@@ -315,7 +316,7 @@ left join proposals p on p.id = m.proposal_id
 left join doctors pd on pd.id = p.doctor_id
 left join appointments pa on pa.id = p.appointment_id
 left join doctors ad on ad.id = pa.doctor_id
-where m.patient_id = ${me} and m.conversation_id = ${chat}  -- current chat = max(conversations.id)
+where m.patient_id = ${me} and m.conversation_id = ${chat}  -- current chat = latest conversations.opened_at
 order by m.id;
 ```
 

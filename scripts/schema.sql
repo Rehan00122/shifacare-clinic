@@ -101,12 +101,13 @@ create table if not exists proposals (
 create unique index if not exists one_pending_per_patient
   on proposals(patient_id) where status = 'PENDING';
 
--- One row per chat thread. The patient's current chat is their newest conversation (max id).
+-- One row per chat thread. Any chat can be continued; the current one is the most recently opened.
 create table if not exists conversations (
   id           serial primary key,
   patient_id   int  not null,
   patient_role text not null default 'patient' check (patient_role = 'patient'),
   created_at   timestamptz not null default now(),
+  opened_at    timestamptz not null default now(),  -- current chat = most recently opened
   foreign key (patient_id, patient_role) references users(id, role) on delete cascade,
   unique (id, patient_id)  -- lets chat_messages prove its conversation belongs to the same patient
 );
@@ -150,6 +151,7 @@ end $$;
 
 -- Migration: conversations (idempotent). Existing messages go into one conversation per patient.
 alter table chat_messages add column if not exists conversation_id int;
+alter table conversations add column if not exists opened_at timestamptz not null default now();
 insert into conversations (patient_id)
   select distinct patient_id from chat_messages where conversation_id is null;
 update chat_messages m set conversation_id = (select max(c.id) from conversations c where c.patient_id = m.patient_id)

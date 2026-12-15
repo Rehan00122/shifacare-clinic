@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 import { myAppointments } from "@/lib/booking"
 import {
   cancelAndReply, chatHistory, confirmAndReply, currentConversationId, isEmergency, isNo, isYes, listConversations,
-  pickOfferedSlot, recentForAI, replyWithSchedule, startNewChat,
+  openChat, pickOfferedSlot, recentForAI, replyWithSchedule, startNewChat,
 } from "@/lib/chat"
 import { sql } from "@/lib/db"
 import { seed } from "@/lib/seed"
@@ -138,6 +138,16 @@ async function main() {
   assert.equal(convs[0].id, bilalChat2)
   assert.ok(convs[0].current && !convs[1].current)
   assert.equal((await chatHistory(hira.id, bilalChat1)).length, 0, "another patient's chat id shows nothing")
+  // Continue the old chat: it becomes current, AI sees its messages again; then New chat makes a fresh one.
+  await openChat(bilal.id, bilalChat1)
+  assert.equal(await currentConversationId(bilal.id), bilalChat1)
+  assert.ok((await recentForAI(bilal.id)).length > 0, "resumed chat gives the AI its context back")
+  assert.equal((await listConversations(bilal.id))[0].id, bilalChat1, "resumed chat moves to the top")
+  const bilalChat3 = await startNewChat(bilal.id)
+  assert.ok(bilalChat3 !== bilalChat1 && bilalChat3 !== bilalChat2)
+  await openChat(bilal.id, bilalChat1)
+  assert.equal(await startNewChat(bilal.id), bilalChat3, "an empty chat is reused instead of making another")
+  await assert.rejects(openChat(hira.id, bilalChat1), /not found/, "can't open another patient's chat")
   assert.ok((await myAppointments(bilal.id))[0].history!.length >= 1, "own appointments carry history")
 
   await seed()

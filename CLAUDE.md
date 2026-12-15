@@ -26,8 +26,8 @@ npm run build      # must pass before pushing (Vercel deploys main)
 - `lib/booking.ts` — all appointment DB work: `validateSlot`, proposals, `confirmProposal` (only place appointments change)
 - `lib/ai.ts` — DeepSeek → `Intent` only (prompt + shape check); `lib/chat.ts` — chat storage, yes/no + emergency shortcuts, intent → checked reply / proposal / offered slots
 - `lib/api.ts` — browser fetch helper (`{error}` → thrown message)
-- Patient pages (sidebar shell `components/kit/app-shell.tsx`): `/patient` dashboard (server), `/patient/appointments` (`components/patient/appointments-view.tsx`, details + history), `/patient/chat` (`components/chat/patient-app.tsx`: chat, New chat, saved chats, `?q=` prefill, `?c=` saved chat read-only). `components/appointments/appointments-board.tsx` (reception + doctor)
-- Chats: `conversations` table; current chat = newest. "New chat" (`/api/chat/new`) closes any open card, AI context starts empty; old chats stay saved and read-only.
+- Patient pages (sidebar shell `components/kit/app-shell.tsx`): `/patient` dashboard (server), `/patient/appointments` (`components/patient/appointments-view.tsx`, details + history), `/patient/chat` (`components/chat/patient-app.tsx`: chat, New chat, saved chats, `?q=` prefill, `?c=` continue a saved chat). `components/appointments/appointments-board.tsx` (reception + doctor)
+- Chats: `conversations` table; current chat = most recently opened. "New chat" (`/api/chat/new`) and continuing a saved chat (`/api/chat/open`) close any open card; the AI sees only the current chat.
 - `lib/auth.ts` — `getUser`, `requireRole` (API), `requirePage` (pages); `lib/http.ts` — wrap every route in `route()`, throw `HttpError`
 - `lib/types.ts` — shared contract; `lib/db.ts` — `sql`; `lib/seed.ts` — `seed()` (setup + Reset button)
 - `components/kit/` — PageContainer, PageHeader, SectionCard, EmptyState, FormAlert, EyebrowPill, StatusBadge, ConfirmDialog, AppShell (sidebar + profile + logout; bottom tabs on phones)
